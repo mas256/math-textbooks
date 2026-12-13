@@ -60,7 +60,12 @@ for book in books:
     target_dir = site / "books" / book_id
     target_dir.mkdir(parents=True)
     (target_dir / "index.html").write_text(versioned(page), encoding="utf-8")
-shutil.copytree(ROOT / "equashare", site / "equashare")
+# The Equashare web app is built from the commit in equashare-lock.json into equashare/
+# (.github/actions/build-equashare); it is not committed to this repository.
+equashare = Path(os.environ.get("EQUASHARE_DIST") or ROOT / "equashare")
+if not (equashare / "index.html").is_file():
+    raise FileNotFoundError(f"Build the Equashare web app first; {equashare} has no index.html (see README)")
+shutil.copytree(equashare, site / "equashare")
 target = site / "recurrence"
 target.mkdir()
 for name in ("index.html", "textbook.html", "styles.css", "app.js", "model.mjs", "mathjax-config.js"):

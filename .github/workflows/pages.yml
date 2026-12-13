@@ -15,7 +15,8 @@ on:
       - "sw.js"
       - "books.json"
       - "tests/**"
-      - "equashare/**"
+      - "equashare-lock.json"
+      - ".github/actions/build-equashare/**"
       - "recurrence/**"
       - ".github/workflows/recurrence-check.yml"
       - ".github/actions/verify-recurrence/**"
@@ -55,6 +56,7 @@ jobs:
       - name: Record the deployed revision
         run: echo "SITE_REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
+      # Also builds the Equashare web app into equashare/ (see build-equashare).
       - name: Verify the recurrence bank
         uses: ./.github/actions/verify-recurrence
 
@@ -91,6 +93,7 @@ jobs:
           python3 -m http.server 8788 --directory site --bind 127.0.0.1 > /tmp/recurrence-site-http.log 2>&1 &
           RECURRENCE_BASE_URL=http://127.0.0.1:8788/recurrence/ NODE_PATH=/tmp/recurrence-browser/node_modules node recurrence/tests/site-browser.cjs
           CATALOG_TEST_URL=http://127.0.0.1:8788/ NODE_PATH=/tmp/recurrence-browser/node_modules node tests/catalog-browser.cjs
+          EQUASHARE_TEST_URL=http://127.0.0.1:8788/equashare/ NODE_PATH=/tmp/recurrence-browser/node_modules node tests/equashare-browser.cjs
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3

@@ -75,6 +75,8 @@ runs:
     - name: Check the page model
       shell: bash
       run: node --test recurrence/tests/model.test.mjs recurrence/tests/batch-model.test.mjs
+    - name: Build the Equashare web app opened from the problems
+      uses: ./.github/actions/build-equashare
     - name: Check browser rendering and interactions
       shell: bash
       run: |
