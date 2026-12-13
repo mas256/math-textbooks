@@ -1,5 +1,5 @@
 name: Build Equashare web app
-description: Check out the Equashare commit in equashare-lock.json, test it, and build the web app into .equashare/extension/dist.
+description: Check out the Equashare commit in equashare-lock.json, test it, build the web app and place it in equashare/ (not committed).
 runs:
   using: composite
   steps:
@@ -37,3 +37,8 @@ runs:
         npm run typecheck
         npm test
         npm run build
+    - name: Place the web app in equashare/
+      shell: bash
+      run: |
+        rm -rf equashare
+        cp -R .equashare/extension/dist equashare

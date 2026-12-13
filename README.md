@@ -12,7 +12,7 @@
 
 ### Equashare Web版
 
-Web版（`/equashare/`）はこのRepositoryにビルド成果物を置かず、Pagesの公開時に [`equashare-lock.json`](equashare-lock.json) が指す [mas256/Equashare](https://github.com/mas256/Equashare) のコミットから `extension/` をビルドして載せます（`.github/actions/build-equashare`）。ビルド前に型チェックとテストを実行し、公開前に組み立てたサイトでWeb版の表示（日本語を含む数式のプレビュー）をブラウザーで確認します。
+Web版（`/equashare/`）はこのRepositoryにビルド成果物を置かず、Pagesの公開時と漸化式ページの検証時に [`equashare-lock.json`](equashare-lock.json) が指す [mas256/Equashare](https://github.com/mas256/Equashare) のコミットから `extension/` をビルドして載せます（`.github/actions/build-equashare`）。ビルド前に型チェックとテストを実行し、公開前に組み立てたサイトでWeb版の表示（日本語を含む数式のプレビュー）をブラウザーで確認します。
 
 Equashareの `main` が進むと、Actions → **Update Equashare web app** が3時間ごとに検知し、テストとビルドが通れば `equashare-lock.json` を更新してmainへコミットし、そのままPagesへ公開します。失敗したときはロックを変えず、公開中のWeb版を残します。すぐに反映したいときは同じWorkflowを手動で実行してください。特定のコミットに戻すときは `equashare-lock.json` の `revision` と `version` を書き換えてPushします。
 
@@ -83,10 +83,11 @@ python -m http.server 8000
 git clone https://github.com/mas256/Equashare .equashare
 git -C .equashare checkout "$(jq -r .revision equashare-lock.json)"
 (cd .equashare/extension && npm ci && npm run build)
+rm -rf equashare && cp -R .equashare/extension/dist equashare
 python3 recurrence/scripts/assemble-site.py
 ```
 
-ビルド済みのWeb版が別の場所にあるときは、`EQUASHARE_DIST` でその `dist/` を指定できます。
+`equashare/` はGitの管理対象外です。リポジトリ直下で漸化式ページの「Equashare」ボタンを試すときも、同じ手順で `equashare/` を用意します。ビルド済みのWeb版が別の場所にあるときは、`EQUASHARE_DIST` でその `dist/` を指定できます。
 
 ## 正式版と最新版
 
