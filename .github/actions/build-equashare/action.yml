@@ -1,0 +1,39 @@
+name: Build Equashare web app
+description: Check out the Equashare commit in equashare-lock.json, test it, and build the web app into .equashare/extension/dist.
+runs:
+  using: composite
+  steps:
+    - name: Read the Equashare lock
+      id: lock
+      shell: bash
+      run: |
+        echo "repository=$(jq -r .repository equashare-lock.json)" >> "$GITHUB_OUTPUT"
+        echo "revision=$(jq -r .revision equashare-lock.json)" >> "$GITHUB_OUTPUT"
+        echo "version=$(jq -r .version equashare-lock.json)" >> "$GITHUB_OUTPUT"
+    - name: Checkout the locked Equashare
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ steps.lock.outputs.repository }}
+        ref: ${{ steps.lock.outputs.revision }}
+        path: .equashare
+        persist-credentials: false
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: .equashare/extension/package-lock.json
+    - name: Test and build the web app
+      shell: bash
+      working-directory: .equashare/extension
+      env:
+        LOCKED_VERSION: ${{ steps.lock.outputs.version }}
+      run: |
+        actual="$(jq -r .version package.json)"
+        if [ "$actual" != "$LOCKED_VERSION" ]; then
+          echo "::error::equashare-lock.json says $LOCKED_VERSION but the locked commit is $actual"
+          exit 1
+        fi
+        npm ci --no-audit --no-fund
+        npm run typecheck
+        npm test
+        npm run build

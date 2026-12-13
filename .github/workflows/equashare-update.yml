@@ -1,0 +1,83 @@
+# Equashare Web版の自動更新。mas256/Equashare の main が進んでいれば、
+# equashare-lock.json をそのコミットへ更新し、テストとビルドが通ったら main へコミットして
+# Pagesへ公開する。失敗したときはロックを変えず、公開中のWeb版をそのまま残す。
+# すぐに反映したいときは Actions → Update Equashare web app → Run workflow。
+name: Update Equashare web app
+
+on:
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: equashare-update
+      cancel-in-progress: false
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the latest Equashare commit
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="$(jq -r .repository equashare-lock.json)"
+          current="$(jq -r .revision equashare-lock.json)"
+          latest="$(gh api "repos/$repo/commits/main" --jq .sha)"
+          if [ "$latest" = "$current" ]; then
+            echo "Equashare is up to date at $current"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version="$(gh api -H 'Accept: application/vnd.github.raw' "repos/$repo/contents/extension/package.json?ref=$latest" | jq -r .version)"
+          jq --arg revision "$latest" --arg version "$version" '.revision = $revision | .version = $version' \
+            equashare-lock.json > equashare-lock.json.new
+          mv equashare-lock.json.new equashare-lock.json
+          echo "Updating Equashare from $current to $latest ($version)"
+          {
+            echo "changed=true"
+            echo "revision=$latest"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Test and build the new commit
+        if: steps.latest.outputs.changed == 'true'
+        uses: ./.github/actions/build-equashare
+
+      - name: Commit the new lock to main
+        id: commit
+        if: steps.latest.outputs.changed == 'true'
+        env:
+          REVISION: ${{ steps.latest.outputs.revision }}
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add equashare-lock.json
+          git commit -m "Equashare Web版を ${VERSION} (${REVISION:0:7}) に更新する" \
+            -m "https://github.com/mas256/Equashare/commit/${REVISION}"
+          # Fails if main moved meanwhile; the next scheduled run tries again.
+          git push origin HEAD:main
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.commit != ''
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ needs.update.outputs.commit }}

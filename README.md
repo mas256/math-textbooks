@@ -8,7 +8,13 @@
 
 漸化式生成ページの仕様・検証範囲・開発手順は [`recurrence/README.md`](recurrence/README.md) にあります。1つの画面で難易度1〜6を出題します。Lv1〜5は、版を固定したRust製の漸化式エンジンで、更新を依頼したときにまとめて生成した問題です。全問を有限項の厳密計算とLeanで検証してから公開します。Lv6は事前作成の固定問題です。問題の更新は Actions → **Regenerate recurrence problems** から依頼します。検証に失敗したビルドは公開しません。
 
-ホームの下部にEquashare v5.0.2のWindows版ダウンロードとWeb版へのリンクを掲載しています。Equashareは教科書一覧には含めていません。Web版のビルドは [`equashare/`](equashare/) にあります。
+ホームの下部にEquashare v5.0.2のWindows版ダウンロードとWeb版へのリンクを掲載しています。Equashareは教科書一覧には含めていません。
+
+### Equashare Web版
+
+Web版（`/equashare/`）はこのRepositoryにビルド成果物を置かず、Pagesの公開時に [`equashare-lock.json`](equashare-lock.json) が指す [mas256/Equashare](https://github.com/mas256/Equashare) のコミットから `extension/` をビルドして載せます（`.github/actions/build-equashare`）。ビルド前に型チェックとテストを実行し、公開前に組み立てたサイトでWeb版の表示（日本語を含む数式のプレビュー）をブラウザーで確認します。
+
+Equashareの `main` が進むと、Actions → **Update Equashare web app** が3時間ごとに検知し、テストとビルドが通れば `equashare-lock.json` を更新してmainへコミットし、そのままPagesへ公開します。失敗したときはロックを変えず、公開中のWeb版を残します。すぐに反映したいときは同じWorkflowを手動で実行してください。特定のコミットに戻すときは `equashare-lock.json` の `revision` と `version` を書き換えてPushします。
 
 ## リポジトリの役割と版番号
 
@@ -71,7 +77,16 @@ PDFは `タイトル-v1.5.0.pdf`、作成中の版のPDFは `latest-タイトル
 python -m http.server 8000
 ```
 
-ブラウザーで <http://localhost:8000/> を開きます。リポジトリ直下では、教科書ページは `book.html?id=<id>` で表示されます。公開時と同じ `books/<id>/` の形で確かめるときは、`python3 recurrence/scripts/assemble-site.py` で `site/` を組み立て、`site/` をHTTPサーバーで開きます。
+ブラウザーで <http://localhost:8000/> を開きます。リポジトリ直下では、教科書ページは `book.html?id=<id>` で表示されます。公開時と同じ `books/<id>/` の形で確かめるときは、先にEquashare Web版をビルドしてから `python3 recurrence/scripts/assemble-site.py` で `site/` を組み立て、`site/` をHTTPサーバーで開きます。
+
+```bash
+git clone https://github.com/mas256/Equashare .equashare
+git -C .equashare checkout "$(jq -r .revision equashare-lock.json)"
+(cd .equashare/extension && npm ci && npm run build)
+python3 recurrence/scripts/assemble-site.py
+```
+
+ビルド済みのWeb版が別の場所にあるときは、`EQUASHARE_DIST` でその `dist/` を指定できます。
 
 ## 正式版と最新版
 
