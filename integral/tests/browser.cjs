@@ -161,9 +161,10 @@ async function check(browser, {name, url, levels}) {
   assert.equal(await page.locator('#selection-count').textContent(), 'この組合せの問題はまだありません');
   await page.locator('#all-levels').click();
   assert.equal(await page.locator('#generate').isDisabled(), false);
-  const before = await shownId();
+  // 1問しかない系統では同じ問題がまた出るので、URL から問題を消しておき、入るのを待つ。
+  await page.evaluate(() => history.replaceState(null, '', location.pathname));
   await page.locator('#generate').click();
-  await page.waitForFunction(id => new URL(location.href).searchParams.get('problem') !== id, before);
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('problem'));
   await page.setViewportSize({width: 390, height: 844});
   await page.locator('#answer-button').click();
   await page.waitForFunction(() => document.querySelector('#answer mjx-container'));
