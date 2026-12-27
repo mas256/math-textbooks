@@ -98,8 +98,10 @@ const noOverflow = async (page, label) => assert.ok(
 
   // Drill entry keeps the chosen level.
   await page.setViewportSize({width: 1280, height: 900});
-  await page.click('.level-grid button[data-level="4"]');
-  assert.ok((await page.getAttribute('#drill-start', 'href')).endsWith('recurrence/?level=4'));
+  for (const [prefix, path] of [['', 'recurrence'], ['integral-', 'integral']]) {
+    await page.click(`[aria-labelledby="${prefix}drill-title"] button[data-level="4"]`);
+    assert.ok((await page.getAttribute(`#${prefix}drill-start`, 'href')).endsWith(path + '/?level=4'));
+  }
 
   // Opening a PDF is remembered on this device.
   assert.equal(await page.locator('#resume').isVisible(), false);

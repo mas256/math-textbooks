@@ -45,6 +45,7 @@ function renderSidebar(books) {
       el("div", { class: "shell-nav-group" },
         el("p", { class: "shell-nav-label" }, "演習と道具"),
         navLink(siteUrl("recurrence/"), "漸化式の問題生成", { current: page === "recurrence" }),
+        navLink(siteUrl("integral/"), "積分の問題生成", { current: page === "integral" }),
         navLink(siteUrl("equashare/"), "Equashare", { external: true }))),
     el("div", { class: "shell-sidebar-foot" },
       el("a", { href: "https://github.com/mas256/math-textbooks", target: "_blank", rel: "noopener noreferrer" }, "GitHub")),
@@ -112,6 +113,7 @@ async function buildIndex() {
   const books = await loadBooks();
   const entries = [
     { label: "漸化式の問題生成", context: "演習", href: siteUrl("recurrence/") },
+    { label: "積分の問題生成", context: "演習", href: siteUrl("integral/") },
     { label: "Equashare", context: "道具 · LaTeXの数式を画像に", href: siteUrl("equashare/") },
   ];
   const catalogs = await Promise.allSettled(books.map((book) => loadCatalog(book)));

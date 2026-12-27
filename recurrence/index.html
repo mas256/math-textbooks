@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="../shell.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../practice/practice.css">
   <script type="module" src="../shell.js"></script>
   <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"*.pdf*"}},{"not":{"href_matches":"*/equashare/*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
-  <script src="mathjax-config.js"></script>
+  <script src="../practice/mathjax-config.js"></script>
   <script id="mathjax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-svg.js"></script>
   <script type="module" src="app.js"></script>
 </head>
@@ -63,7 +63,7 @@
         <p class="control-note">同じ設定では、出題済みの問題を一巡するまで重複させません。</p>
         <div class="batch-controls">
           <button class="primary-button batch-button" type="button" id="generate-batch" disabled aria-controls="problem-content" aria-describedby="batch-help batch-status"><span>まとめて出題</span><span aria-hidden="true">↗</span></button>
-          <p class="control-note" id="batch-help">計14問：難易度1・2・5・6を各2問、3・4を各3問。上の設定にかかわらず出題します。</p>
+          <p class="control-note" id="batch-help"></p>
           <p class="field-help" id="batch-status" role="status">まとめ問題を準備中…</p>
         </div>
       </aside>
@@ -74,6 +74,7 @@
           <div class="problem-tags"><span id="problem-level" class="pill">—</span><span id="problem-id" class="problem-id">—</span></div>
         </div>
         <div class="error-message" id="load-error" role="alert" hidden></div>
+        <div class="notice-message" id="notice" role="status" hidden></div>
         <div id="problem-content" class="problem-content"><p class="muted">検証済みの問題を準備しています。</p></div>
         <div class="math-warning" id="math-warning" role="status" hidden>数式の描画を読み込めませんでした。TeX表示で内容を確認できます。<button type="button" id="retry-math">数式を再読み込み</button></div>
         <div class="problem-actions question-actions" id="single-actions" role="group" aria-label="この問題の操作">
@@ -81,6 +82,7 @@
           <button class="secondary-button" type="button" id="answer-button" disabled aria-expanded="false" aria-controls="answer">答え</button>
           <button class="secondary-button" type="button" id="open-equashare" disabled title="この問題をEquashareで開く（新しいタブ）">Equashare</button>
           <button class="secondary-button" type="button" id="download-tex" disabled title="この問題のTeXを保存（答えを開いている場合は解答も含む）">TeX</button>
+          <button class="secondary-button" type="button" id="copy-link" disabled title="この問題のリンクをコピー">リンク</button>
         </div>
         <div id="hints" class="hints" aria-live="polite"></div>
 
@@ -99,7 +101,7 @@
         </section>
 
         <div class="export-bar">
-          <button type="button" id="copy-link" disabled>この問題のリンクをコピー</button>
+          <button type="button" id="copy-set-link" disabled hidden>この問題セットのリンクをコピー</button>
           <button type="button" id="print-problem" disabled>印刷</button>
           <span id="action-status" role="status"></span>
         </div>

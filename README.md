@@ -5,8 +5,11 @@
 - 公開サイト: https://mas256.github.io/math-textbooks/
 - 教科書一覧データ: [`books.json`](books.json)
 - 漸化式の問題生成: https://mas256.github.io/math-textbooks/recurrence/
+- 積分の問題生成: https://mas256.github.io/math-textbooks/integral/
 
 漸化式生成ページの仕様・検証範囲・開発手順は [`recurrence/README.md`](recurrence/README.md) にあります。1つの画面で難易度1〜6を出題します。Lv1〜5は、版を固定したRust製の漸化式エンジンで、更新を依頼したときにまとめて生成した問題です。全問を有限項の厳密計算とLeanで検証してから公開します。Lv6は事前作成の固定問題です。問題の更新は Actions → **Regenerate recurrence problems** から依頼します。検証に失敗したビルドは公開しません。
+
+積分の問題生成は、版を固定したRust製の積分エンジンを公開時にWebAssemblyへビルドし、難易度1〜5の問題をブラウザーの中で作ります。仕様とエンジンの更新のしかたは [`integral/README.md`](integral/README.md) にあります。2つの問題生成は画面の動き（`practice/`）を共有しています。
 
 ホームの下部にEquashare v5.0.2のWindows版ダウンロードとWeb版へのリンクを掲載しています。Equashareは教科書一覧には含めていません。
 
@@ -24,9 +27,10 @@ Equashareの `main` が進むと、Actions → **Update Equashare web app** が3
 
 全ページが共通の外枠（左のサイドバー、上のバー、章・節の検索）を使います。外枠は `shell.css`・`shell.js`、データの読み込みは `lib.js` です。配色は暗い表示（墨と琥珀）が既定で、上のバーのボタンで明るい表示（白と朱）に切り替えられます。選択はブラウザーに保存します。幅960px未満ではサイドバーがメニューボタンで開く引き出しになります。
 
-- ホーム（`index.html`・`app.js`）：この端末で前回開いた本、教科書の一覧、漸化式の問題生成の入口、最近の更新、Equashare。
+- ホーム（`index.html`・`app.js`）：この端末で前回開いた本、教科書の一覧、漸化式と積分の問題生成の入口、最近の更新、Equashare。
 - 教科書ページ（`book.html`・`book.js`）：概要・目次・版の履歴のタブと、版の情報。サイトの組み立て時に `books/<id>/` へ書籍ごとに生成します。目次の章・節を押すと、正式版PDFのそのページが開きます。
 - 漸化式の問題生成（`recurrence/`）：同じ外枠の中で動きます。`?level=N` で難易度を指定して開けます。
+- 積分の問題生成（`integral/`）：漸化式と同じ画面で、`?level=N` も同じです。
 - 検索：`/` キー（または Ctrl+K）で開き、書名・章・節・道具の名前から探せます。
 - 前回開いた本：PDFへのリンクを押すと、その本と形式をこの端末のブラウザーにだけ記録します。
 
@@ -77,7 +81,7 @@ PDFは `タイトル-v1.5.0.pdf`、作成中の版のPDFは `latest-タイトル
 python -m http.server 8000
 ```
 
-ブラウザーで <http://localhost:8000/> を開きます。リポジトリ直下では、教科書ページは `book.html?id=<id>` で表示されます。公開時と同じ `books/<id>/` の形で確かめるときは、先にEquashare Web版をビルドしてから `python3 recurrence/scripts/assemble-site.py` で `site/` を組み立て、`site/` をHTTPサーバーで開きます。
+ブラウザーで <http://localhost:8000/> を開きます。リポジトリ直下では、教科書ページは `book.html?id=<id>` で表示されます。公開時と同じ `books/<id>/` の形で確かめるときは、先にEquashare Web版と積分エンジン（[`integral/README.md`](integral/README.md#開発)）をビルドしてから `python3 recurrence/scripts/assemble-site.py` で `site/` を組み立て、`site/` をHTTPサーバーで開きます。
 
 ```bash
 git clone https://github.com/mas256/Equashare .equashare

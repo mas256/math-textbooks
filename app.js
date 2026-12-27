@@ -118,13 +118,16 @@ function renderUpdates(books, results) {
 }
 
 function setupDrill() {
-  const start = document.getElementById("drill-start");
-  const buttons = [...document.querySelectorAll(".level-grid button[data-level]")];
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
-      start.href = siteUrl("recurrence/?level=" + button.dataset.level);
-    });
+  for (const drill of document.querySelectorAll(".drill")) {
+    const start = drill.querySelector(".button-accent");
+    const path = start.getAttribute("href").split("?")[0];
+    const buttons = [...drill.querySelectorAll(".level-grid button[data-level]")];
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+        start.href = siteUrl(path + "?level=" + button.dataset.level);
+      });
+    }
   }
 }
 

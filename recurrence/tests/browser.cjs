@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { localMathJax } = require('../../practice/tests/mathjax.cjs');
 const baseURL = process.env.RECURRENCE_BASE_URL || (process.env.RECURRENCE_TEST_ORIGIN || 'http://127.0.0.1:8787') + '/recurrence/';
 
 (async () => {
@@ -8,6 +9,7 @@ const baseURL = process.env.RECURRENCE_BASE_URL || (process.env.RECURRENCE_TEST_
   fs.mkdirSync('recurrence/build',{recursive:true});
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
   const page = await browser.newPage({viewport:{width:1440,height:1050},deviceScaleFactor:1,serviceWorkers:'block'});
+  await localMathJax(page.context());
   const bank=JSON.parse(fs.readFileSync('recurrence/bank/problems.json','utf8'));
   const authored=JSON.parse(fs.readFileSync('recurrence/authored/level6.json','utf8'));
   const families=[...new Set(bank.problems.map(p=>p.family))];
@@ -56,7 +58,7 @@ const baseURL = process.env.RECURRENCE_BASE_URL || (process.env.RECURRENCE_TEST_
   }
   assert.equal(await page.locator('#answer').isVisible(),false);
   assert.equal(await page.locator('#problem-content').textContent().then(t=>t.includes('階比型')),false);
-  assert.equal(await page.locator('#single-actions button').count(),4);
+  assert.deepEqual(await page.locator('#single-actions button').allTextContents(),['ヒント','答え','Equashare','TeX','リンク']);
   async function checkEquasharePreview(editor,problem) {
     await editor.evaluate(source=>new Promise((resolve,reject)=>{
       const preview=document.querySelector('#preview');
@@ -278,11 +280,11 @@ async function checkBatch(page, problems, openInEquashare, lv5Only) {
   assert.equal(await page.locator('#answer').isVisible(), false);
   assert.equal(await page.locator('#recipe-details').isVisible(), false);
   assert.equal(await page.locator('#single-actions').isVisible(), false);
-  assert.equal(await questions.locator('.question-actions button').count(), 56);
+  assert.equal(await questions.locator('.question-actions button').count(), 70);
   assert.equal(await questions.locator('.question-hint:visible,.question-answer:visible').count(), 0);
   const first = questions.nth(0), second = questions.nth(1), fixed = questions.nth(13);
   const button = (card, action) => card.locator(`[data-action="${action}"]`);
-  assert.deepEqual(await first.locator('.question-actions button').allTextContents(), ['ヒント','答え','Equashare','TeX']);
+  assert.deepEqual(await first.locator('.question-actions button').allTextContents(), ['ヒント','答え','Equashare','TeX','リンク']);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.screenshot({path:'recurrence/build/batch-mobile.png',fullPage:true});
   const shared = page.url();
@@ -331,8 +333,8 @@ async function checkBatch(page, problems, openInEquashare, lv5Only) {
   assert.equal(await questions.locator('.question-actions:visible,.question-hint:visible').count(), 0);
   assert.equal(await questions.locator('.question-answer:visible').count(), 2);
   await page.emulateMedia({media:'screen'});
-  await button(first, 'hint').click();
-  assert.equal(await first.locator('.question-hint').isVisible(), false);
+  assert.equal(await button(first, 'hint').isDisabled(), true);
+  assert.equal(await button(first, 'hint').textContent(), 'ヒント表示済み');
   await button(second, 'answer').click();
   assert.equal(await second.locator('.question-answer').isVisible(), false);
   assert.equal(await fixed.locator('.question-answer').isVisible(), true);

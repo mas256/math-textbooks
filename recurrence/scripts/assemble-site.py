@@ -20,6 +20,10 @@ lock = json.loads((source / "engine-lock.json").read_text())
 manifest = json.loads((source / "bank" / "manifest.json").read_text())
 if manifest.get("engine_revision") != lock["revision"] or manifest.get("engine_version") != lock["version"]:
     raise ValueError("The problem bank was not generated with the locked engine; regenerate it")
+integral = ROOT / "integral"
+engine = Path(os.environ.get("INTEGRAL_ENGINE") or integral / "engine")
+if not (engine / "integral_lab_bg.wasm").is_file():
+    raise FileNotFoundError(f"Build the integral engine first; {engine} has no integral_lab_bg.wasm (see integral/README.md)")
 site = ROOT / "site"
 if site.exists():
     shutil.rmtree(site)
@@ -66,23 +70,46 @@ equashare = Path(os.environ.get("EQUASHARE_DIST") or ROOT / "equashare")
 if not (equashare / "index.html").is_file():
     raise FileNotFoundError(f"Build the Equashare web app first; {equashare} has no index.html (see README)")
 shutil.copytree(equashare, site / "equashare")
+def copy(folder, names):
+    (site / folder).mkdir()
+    for name in names:
+        shutil.copyfile(ROOT / folder / name, site / folder / name)
+
+
+def add_version(path, *names):
+    """Append ?v= to quoted references; sw.js keeps versioned URLs unchanged."""
+    text = path.read_text()
+    for name in names:
+        text, count = re.subn("(['\"])" + re.escape(name) + "\\1", lambda m: m[1] + name + "?v=" + revision + m[1], text)
+        if not count:
+            raise ValueError(f"{path} does not refer to {name}")
+    path.write_text(text)
+
+
+copy("practice", ("practice.css", "practice.js", "text.mjs", "mathjax-config.js"))
+add_version(site / "practice/practice.js", "./text.mjs")
+copy("recurrence", ("index.html", "textbook.html", "app.js", "model.mjs"))
 target = site / "recurrence"
-target.mkdir()
-for name in ("index.html", "textbook.html", "styles.css", "app.js", "model.mjs", "mathjax-config.js"):
-    shutil.copyfile(source / name, target / name)
 (target / "data").mkdir()
 for name in ("problems.json", "manifest.json"):
     shutil.copyfile(source / "bank" / name, target / "data" / name)
 shutil.copyfile(source / "authored/level6.json", target / "data/level6.json")
+copy("integral", ("index.html", "app.js", "model.mjs", "worker.js"))
+shutil.copytree(engine, site / "integral/engine")
 index = site / "index.html"
 index.write_text(versioned(index.read_text()).replace("</head>", "  " + BOOK_PATH + "\n</head>", 1))
-index = target / "index.html"
-text = index.read_text()
-for name in ("styles.css", "app.js", "mathjax-config.js"):
-    text = text.replace('"' + name + '"', '"' + name + '?v=' + revision + '"')
-text = text.replace('</head>', '<meta name="recurrence-site-revision" content="' + revision + '"></head>')
-text = versioned(text, "../").replace('</head>', BOOK_PATH + '</head>', 1)
-index.write_text(text)
-app = target / "app.js"
-app.write_text(app.read_text().replace("'./model.mjs'", "'./model.mjs?v=" + revision + "'"))
+for folder in ("recurrence", "integral"):
+    target = site / folder
+    index = target / "index.html"
+    add_version(index, "../practice/practice.css", "../practice/mathjax-config.js", "app.js")
+    text = index.read_text()
+    if folder == "recurrence":
+        text = text.replace("</head>", '<meta name="recurrence-site-revision" content="' + revision + '"></head>')
+    index.write_text(versioned(text, "../").replace("</head>", BOOK_PATH + "</head>", 1))
+    add_version(target / "app.js", "./model.mjs", "../practice/practice.js")
+    add_version(target / "model.mjs", "../practice/text.mjs")
+add_version(site / "integral/app.js", "./worker.js")
+add_version(site / "integral/worker.js", "./engine/integral_lab.js")
+# The wasm-bindgen glue resolves the module relative to itself, which drops its query.
+add_version(site / "integral/engine/integral_lab.js", "integral_lab_bg.wasm")
 print(f"Assembled Pages site {revision} with problem bank seed {manifest['seed']}")

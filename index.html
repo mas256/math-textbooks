@@ -72,16 +72,35 @@
           </div>
         </section>
 
-        <section class="panel" id="updates" aria-labelledby="updates-title">
+        <section class="panel drill" aria-labelledby="integral-drill-title">
           <div>
-            <p class="eyebrow">各教科書の公開情報から自動作成</p>
-            <h2 id="updates-title">最近の更新</h2>
+            <p class="eyebrow">演習</p>
+            <h2 id="integral-drill-title">積分の問題生成</h2>
+            <p class="muted">難易度を選んで1問。ヒント・解答・別解つき。答えは出題前に数値で検査します。</p>
           </div>
-          <ol class="update-list" id="update-list" aria-busy="true">
-            <li class="muted">読み込み中…</li>
-          </ol>
+          <div class="level-grid" role="group" aria-label="難易度">
+            <button type="button" data-level="1" aria-pressed="false"><b>1</b> 基本</button>
+            <button type="button" data-level="2" aria-pressed="true"><b>2</b> 標準</button>
+            <button type="button" data-level="3" aria-pressed="false"><b>3</b> 技巧</button>
+            <button type="button" data-level="4" aria-pressed="false"><b>4</b> 高度</button>
+            <button type="button" data-level="5" aria-pressed="false"><b>5</b> 最難関</button>
+          </div>
+          <div class="button-row">
+            <a class="button button-accent" id="integral-drill-start" href="integral/?level=2">1問出題</a>
+            <a class="button" href="integral/">問題生成を開く</a>
+          </div>
         </section>
       </div>
+
+      <section class="panel" id="updates" aria-labelledby="updates-title">
+        <div>
+          <p class="eyebrow">各教科書の公開情報から自動作成</p>
+          <h2 id="updates-title">最近の更新</h2>
+        </div>
+        <ol class="update-list" id="update-list" aria-busy="true">
+          <li class="muted">読み込み中…</li>
+        </ol>
+      </section>
 
       <section class="tool-strip" aria-labelledby="equashare-title">
         <div>

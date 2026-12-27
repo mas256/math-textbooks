@@ -2,7 +2,7 @@ name: Check catalog reading links
 
 on:
   pull_request:
-    paths: ['index.html', 'app.js', 'styles.css', 'book.html', 'book.js', 'lib.js', 'shell.css', 'shell.js', 'sw.js', 'books.json', 'tests/**', 'recurrence/scripts/assemble-site.py', 'equashare-lock.json', '.github/actions/build-equashare/**', '.github/workflows/catalog-check.yml']
+    paths: ['index.html', 'app.js', 'styles.css', 'book.html', 'book.js', 'lib.js', 'shell.css', 'shell.js', 'sw.js', 'books.json', 'tests/**', 'recurrence/scripts/assemble-site.py', 'equashare-lock.json', '.github/actions/build-equashare/**', 'integral/**', 'practice/**', '.github/actions/build-integral/**', '.github/workflows/catalog-check.yml']
 
 permissions:
   contents: read
@@ -22,6 +22,8 @@ jobs:
           NODE_PATH=/tmp/recurrence-browser/node_modules node tests/catalog-browser.cjs
       - name: Build the Equashare web app
         uses: ./.github/actions/build-equashare
+      - name: Build the integral engine
+        uses: ./.github/actions/build-integral
       - name: Check the assembled site
         run: |
           python3 recurrence/scripts/assemble-site.py

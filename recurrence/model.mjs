@@ -1,3 +1,6 @@
+import { mathTextParts, escapeTex } from '../practice/text.mjs';
+export { mathTextParts };
+
 export function poolFor(bank, level, family, authored = null) {
   return [...bank.problems, ...(authored?.problems ?? [])].filter(p => (level === 0 || problemLevel(p) === level)
     && (family === 'all' || (p.family ?? 'authored:' + p.category) === family));
@@ -82,21 +85,6 @@ export function batchFromIds(bank, authored, ids) {
     throw new Error('指定されたまとめ問題を復元できません。');
   }
   return problems;
-}
-
-// Authored prose uses $...$ and \[...\]; generated explanations use \(...\).
-// Return text/math tokens rather than interpreting arbitrary HTML or Markdown.
-export function mathTextParts(text) {
-  const parts = [];
-  const pattern = /\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$([^$]*?)\$/g;
-  let start = 0;
-  for (const match of text.matchAll(pattern)) {
-    if (match.index > start) parts.push({type:'text', text:text.slice(start, match.index)});
-    parts.push({type:match[1] === undefined ? 'inline' : 'display', text:match[1] ?? match[2] ?? match[3]});
-    start = match.index + match[0].length;
-  }
-  if (start < text.length) parts.push({type:'text', text:text.slice(start)});
-  return parts;
 }
 
 // Lv1-5 come from a bank built ahead of time by the Rust engine. Each problem
@@ -247,9 +235,6 @@ export function textbookText(text) {
     .replaceAll('です。', 'である。'))).join('');
 }
 
-const escapeTex = text => text.replace(/[\\%&#_${}~^]/g, char => ({
-  '\\':'\\textbackslash{}', '~':'\\textasciitilde{}', '^':'\\textasciicircum{}'
-}[char] || '\\' + char));
 const displayMath = tex => '\\[\\fitmath{' + tex + '}\\]\n';
 function textbookProse(text) {
   return mathTextParts(textbookText(text)).map(part => part.type === 'display' ? displayMath(part.text)

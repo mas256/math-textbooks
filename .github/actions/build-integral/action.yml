@@ -1,0 +1,45 @@
+name: Build the integral engine
+description: Check out the engine commit in integral/engine-lock.json, build it to WebAssembly and place it in integral/engine/ (not committed).
+runs:
+  using: composite
+  steps:
+    - name: Read the engine lock
+      id: lock
+      shell: bash
+      run: |
+        echo "repository=$(jq -r .repository integral/engine-lock.json)" >> "$GITHUB_OUTPUT"
+        echo "revision=$(jq -r .revision integral/engine-lock.json)" >> "$GITHUB_OUTPUT"
+        echo "version=$(jq -r .version integral/engine-lock.json)" >> "$GITHUB_OUTPUT"
+    - name: Checkout the locked engine
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ steps.lock.outputs.repository }}
+        ref: ${{ steps.lock.outputs.revision }}
+        path: .integral-engine
+        persist-credentials: false
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: .integral-engine
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: wasm-bindgen@0.2.105
+    - name: Build the engine
+      shell: bash
+      working-directory: .integral-engine
+      env:
+        LOCKED_VERSION: ${{ steps.lock.outputs.version }}
+      run: |
+        actual="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+        if [ "$actual" != "$LOCKED_VERSION" ]; then
+          echo "::error::integral/engine-lock.json says $LOCKED_VERSION but the locked commit is $actual"
+          exit 1
+        fi
+        python3 scripts/build_site.py
+    - name: Place the engine in integral/engine/
+      shell: bash
+      run: |
+        rm -rf integral/engine
+        cp -R .integral-engine/site/engine integral/engine

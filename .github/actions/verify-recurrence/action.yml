@@ -1,5 +1,5 @@
-name: Verify recurrence bank
-description: Build the locked Rust engine, optionally regenerate the Lv1-5 bank with Lean, and check the page.
+name: Verify the problem generators
+description: Build the locked Rust engines, optionally regenerate the Lv1-5 recurrence bank with Lean, and check both pages.
 inputs:
   regenerate:
     description: Generate a new Lv1-5 bank with a fresh seed and prove every problem in Lean
@@ -74,9 +74,11 @@ runs:
         python3 recurrence/tests/level6_check.py
     - name: Check the page model
       shell: bash
-      run: node --test recurrence/tests/model.test.mjs recurrence/tests/batch-model.test.mjs
+      run: node --test recurrence/tests/model.test.mjs recurrence/tests/batch-model.test.mjs integral/tests/model.test.mjs
     - name: Build the Equashare web app opened from the problems
       uses: ./.github/actions/build-equashare
+    - name: Build the integral engine
+      uses: ./.github/actions/build-integral
     - name: Check browser rendering and interactions
       shell: bash
       run: |
@@ -86,3 +88,4 @@ runs:
         /tmp/recurrence-browser/node_modules/.bin/playwright install --with-deps chromium
         python3 -m http.server 8787 --bind 127.0.0.1 > /tmp/recurrence-http.log 2>&1 &
         NODE_PATH=/tmp/recurrence-browser/node_modules node recurrence/tests/browser.cjs
+        NODE_PATH=/tmp/recurrence-browser/node_modules node integral/tests/browser.cjs

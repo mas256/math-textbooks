@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="技巧的な式変形を使う積分の問題を、難易度を選んで出題します。ヒント・解答・別解と、答えの数値検査の記録つきの積分演習。">
+  <title>積分の問題生成 — 数学書の本棚</title>
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("bookshelf:theme")==="light"?"light":"dark"}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../shell.css">
+  <link rel="stylesheet" href="../practice/practice.css">
+  <script type="module" src="../shell.js"></script>
+  <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"*.pdf*"}},{"not":{"href_matches":"*/equashare/*"}},{"not":{"selector_matches":"[target=_blank], [download]"}}]},"eagerness":"moderate"}]}</script>
+  <script src="../practice/mathjax-config.js"></script>
+  <script id="mathjax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-svg.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body class="shell" data-page="integral">
+  <aside class="shell-sidebar" id="shell-sidebar" aria-label="サイドバー"></aside>
+  <div class="shell-main">
+  <header class="shell-topbar">
+    <button type="button" class="shell-icon-button shell-menu-button" id="menu-toggle" aria-controls="shell-sidebar" aria-expanded="false" aria-label="メニュー">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="shell-crumbs" aria-label="現在地"><span>演習</span> <span aria-hidden="true">/</span> <span aria-current="page">積分の問題生成</span></nav>
+    <button type="button" class="shell-icon-button" id="theme-toggle" aria-label="表示の明るさを切り替え"></button>
+  </header>
+
+  <main id="main">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">INTEGRAL LAB</p>
+        <h1 id="page-title">一問から、<br class="mobile-break">理解を深める。</h1>
+        <p class="intro-copy">難易度を選んで積分を出題。<br class="mobile-break">考える手がかりから、解答・別解まで。</p>
+      </div>
+      <div class="bank-status"><span class="status-dot" aria-hidden="true"></span><span id="bank-status" role="status">問題を読み込み中</span></div>
+    </section>
+
+    <div class="workspace">
+      <aside class="controls" aria-labelledby="controls-title">
+        <p class="eyebrow">01 / SELECT</p>
+        <h2 id="controls-title">出題の設定</h2>
+        <fieldset>
+          <legend>難易度</legend>
+          <div class="level-grid" id="levels">
+            <button type="button" data-level="1" aria-pressed="false"><strong>1</strong><span>基本</span></button>
+            <button type="button" data-level="2" aria-pressed="true"><strong>2</strong><span>標準</span></button>
+            <button type="button" data-level="3" aria-pressed="false"><strong>3</strong><span>技巧</span></button>
+            <button type="button" data-level="4" aria-pressed="false"><strong>4</strong><span>高度</span></button>
+            <button type="button" data-level="5" aria-pressed="false"><strong>5</strong><span>最難関</span></button>
+          </div>
+          <button type="button" class="all-levels" id="all-levels" aria-pressed="false">すべての難易度から</button>
+          <p class="field-help" id="level-help">定番の変形を1つ使う問題。</p>
+        </fieldset>
+        <label class="field-label" for="family">練習する系統</label>
+        <select id="family" disabled><option value="all">指定しない（総合演習）</option></select>
+        <p class="field-help">総合演習では、解法の型を解答まで伏せます。</p>
+        <div class="selection-count" id="selection-count" aria-live="polite">読み込み中…</div>
+        <button class="primary-button" type="button" id="generate" disabled><span>1問出題</span><span aria-hidden="true">↗</span></button>
+        <p class="control-note">同じ設定では、出題済みの問題を一巡するまで重複させません。</p>
+        <div class="batch-controls">
+          <button class="primary-button batch-button" type="button" id="generate-batch" disabled aria-controls="problem-content" aria-describedby="batch-help batch-status"><span>まとめて出題</span><span aria-hidden="true">↗</span></button>
+          <p class="control-note" id="batch-help"></p>
+          <p class="field-help" id="batch-status" role="status">まとめ問題を準備中…</p>
+        </div>
+      </aside>
+
+      <section class="exercise" aria-labelledby="problem-title" aria-busy="true">
+        <div class="problem-heading">
+          <div><p class="eyebrow">02 / THINK</p><h2 id="problem-title">問題</h2></div>
+          <div class="problem-tags"><span id="problem-level" class="pill">—</span><span id="problem-id" class="problem-id">—</span></div>
+        </div>
+        <div class="error-message" id="load-error" role="alert" hidden></div>
+        <div class="notice-message" id="notice" role="status" hidden></div>
+        <div id="problem-content" class="problem-content"><p class="muted">生成エンジンを準備しています。</p></div>
+        <div class="math-warning" id="math-warning" role="status" hidden>数式の描画を読み込めませんでした。TeX表示で内容を確認できます。<button type="button" id="retry-math">数式を再読み込み</button></div>
+        <div class="problem-actions question-actions" id="single-actions" role="group" aria-label="この問題の操作">
+          <button class="secondary-button" type="button" id="hint-button" disabled aria-controls="hints">ヒント</button>
+          <button class="secondary-button" type="button" id="answer-button" disabled aria-expanded="false" aria-controls="answer">答え</button>
+          <button class="secondary-button" type="button" id="open-equashare" disabled title="この問題をEquashareで開く（新しいタブ）">Equashare</button>
+          <button class="secondary-button" type="button" id="download-tex" disabled title="この問題のTeXを保存（答えを開いている場合は解答も含む）">TeX</button>
+          <button class="secondary-button" type="button" id="copy-link" disabled title="この問題のリンクをコピー">リンク</button>
+        </div>
+        <div id="hints" class="hints" aria-live="polite"></div>
+
+        <section id="answer" class="answer" aria-labelledby="answer-title" hidden>
+          <div class="answer-heading"><p class="eyebrow">03 / UNDERSTAND</p><h3 id="answer-title">解答</h3></div>
+          <div id="single-answer">
+            <p id="method-title" class="method-title"></p>
+            <p id="method-observation" class="method-observation"></p>
+            <p id="method-choice" class="details-note"></p>
+            <ol id="solution-steps" class="solution-steps"></ol>
+            <div id="answer-formula" class="answer-formula"></div>
+            <div id="alternate-container"></div>
+            <p class="solution-note">問題の型：<span id="revealed-family"></span></p>
+          </div>
+          <div id="batch-answers" hidden></div>
+        </section>
+
+        <div class="export-bar">
+          <button type="button" id="copy-set-link" disabled hidden>この問題セットのリンクをコピー</button>
+          <button type="button" id="print-problem" disabled>印刷</button>
+          <span id="action-status" role="status"></span>
+        </div>
+
+        <details id="recipe-details" class="recipe-details" hidden>
+          <summary>生成ブロック・スコア・検証情報</summary>
+          <p class="details-note">解法に関する情報を含みます。学習後の確認や、作問の検討に使えます。</p>
+          <div id="block-list" class="block-list"></div>
+          <div id="score-info"></div>
+          <div id="proof-info"></div>
+          <p class="details-note">答えは、生成エンジンが導関数の照合と数値積分で確かめたものです（倍精度の数値による検査）。Leanによる証明は、この画面では行わず、生成エンジンの開発の中で行っています。日本語の説明は表示用の解説です。</p>
+          <div class="detail-actions"><button type="button" id="download-recipe">Recipe JSON を保存</button><a href="https://github.com/mas256/integral-problem-generator" target="_blank" rel="noopener noreferrer">生成エンジン ↗</a></div>
+        </details>
+      </section>
+    </div>
+
+    <details class="about" id="replay-box">
+      <summary>保存した Recipe から問題を再現</summary>
+      <p>「Recipe JSON を保存」で保存した内容を貼り付けると、同じ問題・解答・検査を作り直します。</p>
+      <textarea id="recipe-input" rows="6" spellcheck="false" aria-label="Recipe JSON"></textarea>
+      <div class="detail-actions"><button type="button" id="replay-button" disabled>この Recipe で再現</button><span id="replay-status" role="status"></span></div>
+    </details>
+    <details class="about">
+      <summary>この問題生成について</summary>
+      <p>技巧的な式変形を身につけるための、積分の計算問題です。不定積分を中心に、置換・対称性・区間の反転など、定積分でしか使えない技巧も扱います。問題文に誘導は書かず、置き方はヒントで段階的に示します。</p>
+      <p>問題は、ブラウザーの中で動く生成エンジン（Rust を WebAssembly にしたもの）がその場で作ります。<span id="family-count">—</span>系統・<span id="variant-count">—</span>細分類のそれぞれに、係数の範囲と解法の手順を登録しています。出題するのは、答えが短くまとまる係数だけです。</p>
+      <p>難易度は、式の変形の見つけにくさで決めた暫定値です。計算の量や数の大きさは数えません。学習者の正答率による校正は今後の課題です。</p>
+      <p>答えは出題の前に数値で検査し、通らない問題は出題しません。「まとめて出題」は難易度1〜5の計14問です。問題の型は、まだ出していないものから順に選びます。</p>
+      <p id="history-count">出題の記録：0問</p>
+      <div class="detail-actions"><button type="button" id="clear-history">記録を消去</button></div>
+      <p id="engine-version"></p>
+      <a href="https://github.com/mas256/math-textbooks/tree/main/integral" target="_blank" rel="noopener noreferrer">仕様と実装を見る ↗</a>
+    </details>
+  </main>
+  <footer class="footer"><span>数学を、自分のペースで。</span><a href="../">数学書の本棚へ戻る <span aria-hidden="true">↗</span></a></footer>
+  </div>
+  <noscript><p class="noscript">出題と数式の表示にはJavaScriptが必要です。</p></noscript>
+</body>
+</html>

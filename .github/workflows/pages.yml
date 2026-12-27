@@ -18,6 +18,9 @@ on:
       - "equashare-lock.json"
       - ".github/actions/build-equashare/**"
       - "recurrence/**"
+      - "practice/**"
+      - "integral/**"
+      - ".github/actions/build-integral/**"
       - ".github/workflows/recurrence-check.yml"
       - ".github/actions/verify-recurrence/**"
       - ".github/workflows/pages.yml"
@@ -92,6 +95,7 @@ jobs:
         run: |
           python3 -m http.server 8788 --directory site --bind 127.0.0.1 > /tmp/recurrence-site-http.log 2>&1 &
           RECURRENCE_BASE_URL=http://127.0.0.1:8788/recurrence/ NODE_PATH=/tmp/recurrence-browser/node_modules node recurrence/tests/site-browser.cjs
+          INTEGRAL_BASE_URL=http://127.0.0.1:8788/integral/ NODE_PATH=/tmp/recurrence-browser/node_modules node integral/tests/browser.cjs
           CATALOG_TEST_URL=http://127.0.0.1:8788/ NODE_PATH=/tmp/recurrence-browser/node_modules node tests/catalog-browser.cjs
           EQUASHARE_TEST_URL=http://127.0.0.1:8788/equashare/ NODE_PATH=/tmp/recurrence-browser/node_modules node tests/equashare-browser.cjs
 

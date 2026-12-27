@@ -4,6 +4,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
+const { localMathJax } = require('../../practice/tests/mathjax.cjs');
 const base = process.env.RECURRENCE_BASE_URL ||
   (process.env.RECURRENCE_TEST_ORIGIN || 'http://127.0.0.1:8787') + '/recurrence/';
 const expected = process.env.RECURRENCE_EXPECT_SITE_REVISION;
@@ -32,6 +33,7 @@ function url(path) {
   });
   try {
     const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
+    await localMathJax(page.context());
     page.setDefaultTimeout(30000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
