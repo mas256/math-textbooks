@@ -105,10 +105,18 @@ jobs:
           if ($code -ne 0) { echo "::error title=app test::$text"; exit 1 }
           echo "::notice title=app test::$text"
           if ($app.HasExited) { throw 'the app stopped during the test' }
-          if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(15000)) { throw 'the app did not close' }
+          # one window for the problems, one for Equashare
+          foreach ($i in 1..10) {
+            $app.Refresh()
+            if ($app.HasExited) { break }
+            $app.CloseMainWindow() | Out-Null
+            $app.WaitForExit(2000) | Out-Null
+          }
+          if (-not $app.HasExited) { throw 'the app did not close' }
       - name: What was on the screen
         if: failure()
         run: |
+          Get-Content result.txt -ErrorAction SilentlyContinue
           Get-CimInstance Win32_Process | Where-Object Name -in 'MathPracticeLab.exe', 'msedgewebview2.exe' | Select-Object ProcessId, CommandLine | Format-List | Out-String -Width 2000
           Get-Process | Where-Object MainWindowTitle | Select-Object ProcessName, MainWindowTitle | Format-Table -AutoSize
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms

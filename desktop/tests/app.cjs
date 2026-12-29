@@ -13,7 +13,7 @@ const shots = process.env.APP_SCREENSHOTS;
   page.setDefaultTimeout(20000);
   const errors = [], outside = [];
   const watch = p => {
-    p.on('pageerror', e => errors.push(e.message));
+    p.on('pageerror', e => errors.push(`${p.url().slice(0, 90)} ${e.stack}`));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     p.on('request', r => { if (!r.url().startsWith(base) && !/^(blob|data|about):/.test(r.url())) outside.push(r.url()); });
   };
@@ -100,7 +100,8 @@ const shots = process.env.APP_SCREENSHOTS;
   watch(equashare);
   await equashare.waitForFunction(() => document.querySelector('#input')?.value.includes('問題') && document.querySelector('#preview svg'));
   if (shots) await equashare.screenshot({path: `${shots}/equashare.png`});
-  await equashare.close();
+  // in the app this would leave the window without a page
+  if (!cdp) await equashare.close();
   if (!cdp) for (const width of [360, 390]) {
     await page.setViewportSize({width, height: 700});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow at ${width}`);
