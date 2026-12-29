@@ -14,8 +14,9 @@ cargo build --release --locked --target "$target"
 files=build/files
 rm -rf build && mkdir -p "$files"
 cp "target/$target/release/math-practice-lab.exe" "$files/MathPracticeLab.exe"
-loader="$(ls -t target/$target/release/build/webview2-com-sys-*/out/x64/WebView2Loader.dll | head -1)"
-cp "$loader" "$files/WebView2Loader.dll"
+loader="$(cargo metadata --format-version 1 --locked --filter-platform "$target" \
+  | jq -r '.packages[] | select(.name == "webview2-com-sys").manifest_path')"
+cp "$(dirname "$loader")/x64/WebView2Loader.dll" "$files/WebView2Loader.dll"
 out="MathPracticeLab_${version}_x64-setup.exe"
 makensis -V2 -INPUTCHARSET UTF8 -DVERSION="$version" -DFILES="$files" -DOUT="build/$out" installer.nsi
 sha256sum "build/$out" "$files"/*

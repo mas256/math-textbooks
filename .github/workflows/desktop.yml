@@ -33,7 +33,7 @@ jobs:
         uses: ./.github/actions/build-equashare
       - name: Build the integral engine
         uses: ./.github/actions/build-integral
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.97.0
         with:
           targets: x86_64-pc-windows-gnu
       - uses: Swatinem/rust-cache@v2
@@ -49,6 +49,7 @@ jobs:
         working-directory: desktop
         run: cargo test --release --locked --lib
       - name: Build the app and the installer
+        shell: bash
         run: |
           desktop/scripts/package.sh | tee sums.txt
           grep MathPracticeLab sums.txt | while read -r sum file; do echo "::notice title=$file::$sum"; done
