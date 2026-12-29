@@ -93,6 +93,7 @@ target = site / "recurrence"
 (target / "data").mkdir()
 for name in ("problems.json", "manifest.json"):
     shutil.copyfile(source / "bank" / name, target / "data" / name)
+shutil.copyfile(source / "ids.json", target / "data/ids.json")
 shutil.copyfile(source / "authored/level6.json", target / "data/level6.json")
 copy("integral", ("index.html", "app.js", "model.mjs", "worker.js"))
 shutil.copytree(engine, site / "integral/engine")

@@ -28,6 +28,8 @@ function url(path) {
   const bank = JSON.parse(bankBytes);
   assert.equal(manifest.status, 'lean-verified');
   assert.equal(bank.problems.length, manifest.count);
+  const {numberProblems} = await import('../model.mjs');
+  const numbered = numberProblems(bank, JSON.parse(await fetchJson('data/ids.json')));
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
   });
@@ -52,9 +54,14 @@ function url(path) {
     // The bookshelf home opens the generator at a chosen difficulty.
     await page.goto(url('./?level=4'));
     await page.locator('#problem-level').filter({hasText: 'Lv.4'}).waitFor();
-    const generated = bank.problems[0];
-    await page.goto(url('./?problem=' + generated.id));
-    await page.waitForFunction(id => document.getElementById('problem-id').textContent === id, generated.id.toUpperCase());
+    // Links with the number and links shared with the former id open the same problem.
+    const generated = numbered.problems[0];
+    assert.match(generated.id, /^\d\d-\d\d-\d{3}$/);
+    for (const id of [generated.id, generated.oldId]) {
+      await page.goto(url('./?problem=' + id));
+      await page.waitForFunction(id => document.getElementById('problem-id').textContent === id, generated.id);
+      assert.equal(new URL(page.url()).searchParams.get('problem'), generated.id);
+    }
     // Links shared from the former textbook page keep working after the merge.
     await page.goto(url('./textbook.html?problem=L6-N03'));
     await page.waitForURL(/\/recurrence\/\?(?:.*&)?problem=L6-N03/);

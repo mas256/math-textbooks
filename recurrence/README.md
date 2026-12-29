@@ -23,11 +23,21 @@ GitHubの **Actions → Regenerate recurrence problems → Run workflow** を、
    - Leanで、初期値、全ての添字での漸化式、一意性、分母や正値の条件を証明する。
 5. 公理の監査で、`sorry` と独自の公理を拒否する。Leanで失敗した候補は除外し、別の候補で補う。除外が5件を超えたら失敗とする。
 6. `recurrence-bank check` で全問を再照合し、Lv6・画面・ブラウザーの検査を通す。
-7. `recurrence/bank/` を `main` へコミットし、そのコミットをPagesへ公開する。
+7. 新しい問題に番号を付け（`ids.json`）、`recurrence/bank/` とともに `main` へコミットし、そのコミットをPagesへ公開する。
 
 途中で失敗した場合はコミットも公開もしません。生成中に `main` が進むとpushが失敗するため、もう一度実行してください。`main` にブランチ保護がある場合は、`github-actions[bot]` によるpushを許可してください。
 
-更新すると、Lv1〜5の以前の問題IDと、それを含む共有リンクは使えなくなります。リンクを開くと「指定された問題がない」と表示し、別の問題を出題します。各問題のレシピJSONは、[漸化式ラボ](https://github.com/mas256/recurrence-equation-generator)の「保存したRecipeから問題を再現」で読み込めます。過去の問題バンクはGitの履歴に残ります。
+更新すると、バンクから外れた問題の共有リンクは使えなくなります。リンクを開くと「指定された問題がない」と表示し、別の問題を出題します。各問題のレシピJSONは、[漸化式ラボ](https://github.com/mas256/recurrence-equation-generator)の「保存したRecipeから問題を再現」で読み込めます。過去の問題バンクはGitの履歴に残ります。
+
+## 問題の番号（ID）
+
+Lv1〜5のIDは `09-02-001` のように「系統の番号-細分類の番号-問題の番号」で表します。[積分の問題](../integral/README.md)と同じ形です。Lv6の固定問題は `L6-A01` のままです。
+
+- 番号は `ids.json` に置き、`scripts/ids.py` が末尾に書き足すだけです。バンクを作り直しても、一度付けた番号は動かず、別の問題に使われることもありません。バンクから外れた問題の番号も残します。手で消したり並べ替えたりしないでください。
+- `bank/problems.json` の `id` は、エンジンが付けるハッシュ（12桁）のままです。画面が読み込むときに番号へ置き換えます。
+- 以前のハッシュのIDを使った `?problem=` と `?batch=` のリンクからも、同じ問題を開けます。
+- 系統の番号は、画面の「練習する系統」の並び順です。後から加わった系統は末尾に付けます。
+- 公開前の検査（`ids.py --check`）は、番号のない問題があれば失敗します。
 
 ## 問題バンクの形式と公開時の検査
 
@@ -87,6 +97,6 @@ python3 recurrence/tests/level6_check.py
 node --test recurrence/tests/model.test.mjs recurrence/tests/batch-model.test.mjs
 ```
 
-ブラウザー検査は、`recurrence/bank/` と `authored/level6.json` を `recurrence/data/` にコピーし、リポジトリのルートで `python3 -m http.server 8787` を起動してから `node recurrence/tests/browser.cjs` を実行します。
+ブラウザー検査は、`recurrence/bank/` と `ids.json`、`authored/level6.json` を `recurrence/data/` にコピーし、リポジトリのルートで `python3 -m http.server 8787` を起動してから `node recurrence/tests/browser.cjs` を実行します。
 
 エンジンを更新するときは、`engine-lock.json` のコミットと版を変更し、同じPRで問題バンクを再生成してください。

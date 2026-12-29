@@ -77,10 +77,24 @@ export function chooseBatch(bank, authored, history = new Map(), random = Math.r
   return problems;
 }
 
+// The bank identifies a problem by a hash. The page shows the number that
+// ids.json gives it (family-variant-problem) and keeps the hash as oldId,
+// because the links shared before the numbers carry it.
+export function numberProblems(bank, ledger) {
+  const ids = new Map(Object.values(ledger.variants).flatMap(({code, problems}) =>
+    problems.map((hash, i) => [hash, `${code}-${String(i + 1).padStart(3, '0')}`])));
+  return {...bank, problems: bank.problems.map(p => {
+    if (!ids.has(p.id)) throw new Error('番号のない問題があります。再読み込みしてください。');
+    return {...p, id: ids.get(p.id), oldId: p.id};
+  })};
+}
+
+export const findProblem = (bank, authored, id) =>
+  [...bank.problems, ...(authored?.problems ?? [])].find(p => p.id === id || p.oldId === id);
+
 export function batchFromIds(bank, authored, ids) {
-  const all = new Map([...bank.problems, ...authored.problems].map(p => [p.id, p]));
-  const problems = ids.map(id => all.get(id));
-  if (ids.length !== 14 || new Set(ids).size !== 14 || problems.some(p => !p)
+  const problems = ids.map(id => findProblem(bank, authored, id));
+  if (ids.length !== 14 || new Set(problems).size !== 14 || problems.some(p => !p)
     || Object.entries(BATCH_COUNTS).some(([level, count]) => problems.filter(p => problemLevel(p) === Number(level)).length !== count)) {
     throw new Error('指定されたまとめ問題を復元できません。');
   }

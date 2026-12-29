@@ -2,7 +2,8 @@
 """Generate a new Lv1-5 problem bank with the locked Rust engine and Lean.
 
 Each run draws a fresh seed, so the problems change on every regeneration.
-The result replaces recurrence/bank/ only after the engine's own check passes.
+The result replaces recurrence/bank/ only after the engine's own check passes,
+and the new problems get their numbers in recurrence/ids.json.
 """
 import argparse
 from datetime import datetime, timezone
@@ -12,6 +13,7 @@ from pathlib import Path
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,6 +57,7 @@ def main() -> None:
         if BANK.exists():
             shutil.rmtree(BANK)
         shutil.copytree(out, BANK)
+    subprocess.run([sys.executable, str(ROOT / "recurrence" / "scripts" / "ids.py")], check=True)
     print(f"Replaced recurrence/bank with {manifest['count']} problems (seed {seed})")
 
 

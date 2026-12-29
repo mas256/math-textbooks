@@ -66,6 +66,7 @@ runs:
         assert manifest['engine_version'] == lock['version'], 'Regenerate the bank after changing the engine lock'
         print(f"Bank seed {manifest['seed']}: {manifest['counts']}")
         PY
+        python3 recurrence/scripts/ids.py --check
     - name: Check the fixed Lv6 problems and documents
       shell: bash
       run: |
@@ -83,7 +84,7 @@ runs:
       shell: bash
       run: |
         mkdir -p recurrence/data
-        cp recurrence/bank/problems.json recurrence/bank/manifest.json recurrence/authored/level6.json recurrence/data/
+        cp recurrence/bank/problems.json recurrence/bank/manifest.json recurrence/ids.json recurrence/authored/level6.json recurrence/data/
         npm install --prefix /tmp/recurrence-browser --no-save --ignore-scripts playwright@1.55.1
         /tmp/recurrence-browser/node_modules/.bin/playwright install --with-deps chromium
         python3 -m http.server 8787 --bind 127.0.0.1 > /tmp/recurrence-http.log 2>&1 &

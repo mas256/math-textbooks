@@ -1,6 +1,6 @@
 // 漸化式のアダプター：Lv1〜5は公開済みの問題バンク、Lv6は固定問題。
 import { poolFor, chooseProblem, validateBank, texDocument, routeComparison, textbookText,
-  chooseBatch, batchFromIds, validateAuthoredBank, problemInstruction, equashareSource,
+  chooseBatch, batchFromIds, numberProblems, findProblem, validateAuthoredBank, problemInstruction, equashareSource,
   BATCH_COUNTS } from './model.mjs';
 import { startPractice, el, mathBlock, mathProse, download } from '../practice/practice.js';
 
@@ -24,7 +24,7 @@ async function loadAuthored() {
 async function load() {
   authoredLoaded = loadAuthored();
   authoredLoaded.catch(() => {});
-  const responses = await Promise.all(['manifest.json', 'problems.json'].map(path => fetch('./data/' + path + dataVersion())));
+  const responses = await Promise.all(['manifest.json', 'problems.json', 'ids.json'].map(path => fetch('./data/' + path + dataVersion())));
   for (const r of responses) if (!r.ok) throw new Error('問題データを取得できませんでした。');
   const manifest = await responses[0].json();
   const bytes = await responses[1].arrayBuffer();
@@ -32,7 +32,7 @@ async function load() {
   const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
   if (hash !== manifest.bank_sha256) throw new Error('検証情報と問題データが一致しません。再読み込みしてください。');
   state.manifest = manifest;
-  state.bank = validateBank(JSON.parse(new TextDecoder().decode(bytes)), manifest);
+  state.bank = numberProblems(validateBank(JSON.parse(new TextDecoder().decode(bytes)), manifest), await responses[2].json());
   renderGenerationSummary();
 }
 
@@ -53,7 +53,7 @@ function status(p) {
 
 async function find(id) {
   if (id.startsWith('L6-')) await authoredLoaded.catch(() => {});
-  const p = [...state.bank.problems, ...(state.authored?.problems ?? [])].find(p => p.id === id);
+  const p = findProblem(state.bank, state.authored, id);
   if (p) state.seen.add(p.id);
   return p ?? null;
 }

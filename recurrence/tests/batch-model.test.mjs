@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {BATCH_COUNTS, chooseBatch, batchFromIds, problemLevel, validateAuthoredBank,
+import {BATCH_COUNTS, chooseBatch, batchFromIds, numberProblems, findProblem, problemLevel, validateAuthoredBank,
   validateBank, mathTextParts, batchTexDocument, poolFor, texDocument, equashareSource} from '../model.mjs';
 
 // The committed Lean-verified bank exercises selection and export.
-const bank = JSON.parse(fs.readFileSync(new URL('../bank/problems.json', import.meta.url), 'utf8'));
+const stored = JSON.parse(fs.readFileSync(new URL('../bank/problems.json', import.meta.url), 'utf8'));
+const ledger = JSON.parse(fs.readFileSync(new URL('../ids.json', import.meta.url), 'utf8'));
+const bank = numberProblems(stored, ledger);
 const authored = JSON.parse(fs.readFileSync(new URL('../authored/level6.json', import.meta.url), 'utf8'));
 const counts = problems => Object.fromEntries(Object.keys(BATCH_COUNTS)
   .map(level => [level, problems.filter(p => problemLevel(p) === Number(level)).length]));
@@ -126,6 +128,25 @@ test('shared batches preserve question order and reject missing, duplicate or wr
   assert.throws(() => batchFromIds(bank, authored, [ids[1], ...ids.slice(1)]));
   const anotherFixed = authored.problems.find(p => !ids.includes(p.id));
   assert.throws(() => batchFromIds(bank, authored, [anotherFixed.id, ...ids.slice(1)]));
+});
+
+test('every problem has its own number and is still found by its former id', () => {
+  assert.equal(new Set(bank.problems.map(p => p.id)).size, stored.problems.length);
+  bank.problems.forEach((p, i) => {
+    assert.match(p.id, /^\d\d-\d\d-\d{3}$/);
+    assert.equal(p.id.slice(0, 5), ledger.variants[p.variant.id].code);
+    assert.equal(Number(p.id.slice(0, 2)), ledger.families[p.family]);
+    const {oldId, ...rest} = p;
+    assert.deepEqual({...rest, id: oldId}, stored.problems[i]);
+    assert.equal(findProblem(bank, null, p.id), p);
+    assert.equal(findProblem(bank, null, oldId), p);
+  });
+  assert.throws(() => numberProblems(stored, {variants: {}}));
+  const selected = chooseBatch(bank, authored, new Map(), () => 0);
+  const former = selected.map(p => p.oldId ?? p.id);
+  assert.deepEqual(batchFromIds(bank, authored, former), selected);
+  // The same problem under both ids is still a duplicate.
+  assert.throws(() => batchFromIds(bank, authored, [former[0], selected[0].id, ...former.slice(2)]));
 });
 
 test('math tokens preserve inline and display mathematics and keep prose as text', () => {

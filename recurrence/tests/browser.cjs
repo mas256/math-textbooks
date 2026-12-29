@@ -5,12 +5,13 @@ const { localMathJax } = require('../../practice/tests/mathjax.cjs');
 const baseURL = process.env.RECURRENCE_BASE_URL || (process.env.RECURRENCE_TEST_ORIGIN || 'http://127.0.0.1:8787') + '/recurrence/';
 
 (async () => {
-  const {textbookText, mathTextParts, equashareSource} = await import('../model.mjs');
+  const {textbookText, mathTextParts, equashareSource, numberProblems} = await import('../model.mjs');
   fs.mkdirSync('recurrence/build',{recursive:true});
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
   const page = await browser.newPage({viewport:{width:1440,height:1050},deviceScaleFactor:1,serviceWorkers:'block'});
   await localMathJax(page.context());
-  const bank=JSON.parse(fs.readFileSync('recurrence/bank/problems.json','utf8'));
+  const bank=numberProblems(JSON.parse(fs.readFileSync('recurrence/bank/problems.json','utf8')),
+    JSON.parse(fs.readFileSync('recurrence/ids.json','utf8')));
   const authored=JSON.parse(fs.readFileSync('recurrence/authored/level6.json','utf8'));
   const families=[...new Set(bank.problems.map(p=>p.family))];
   // A family served only at Lv5 exercises the empty Lv1 filter.
