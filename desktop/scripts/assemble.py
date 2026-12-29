@@ -45,21 +45,25 @@ for name in ("shell.js", "app.css", "recurrence.mjs"):
 (DIST / "index.html").write_text('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=recurrence/">\n')
 shutil.copyfile(MATHJAX / "package/tex-svg.js", DIST / "practice/tex-svg.js")
 shutil.copytree(MATHJAX / "font/package/svg/dynamic", DIST / "practice/font/svg/dynamic")
-shutil.copytree(MATHJAX / "package/sre", DIST / "practice/sre", ignore=shutil.ignore_patterns("require*"))
-# speech is made in English for lack of Japanese rules; the other languages are not used
-for path in (DIST / "practice/sre/mathmaps").iterdir():
-    if path.name not in ("base.json", "en.json", "nemeth.json"):
-        path.unlink()
+# commands such as boldsymbol are loaded the first time a formula uses them
+shutil.copytree(MATHJAX / "package/input/tex/extensions", DIST / "practice/input/tex/extensions")
+(DIST / "practice/a11y").mkdir()
+shutil.copyfile(MATHJAX / "package/a11y/assistive-mml.js", DIST / "practice/a11y/assistive-mml.js")
 
 # The pages carry ?v=REVISION for the caches of the web site. The app has none.
 for path in [p for p in DIST.rglob("*") if p.suffix in (".html", ".js", ".mjs") and "equashare" not in p.parts]:
-    if "sre" in path.parts or "font" in path.parts or path.name == "tex-svg.js":
+    if "a11y" in path.parts or "font" in path.parts or path.name == "tex-svg.js":
         continue
     path.write_text(re.sub(r"\?v=[0-9a-f]{40}", "", path.read_text()))
 
 config = DIST / "practice/mathjax-config.js"
+# MathJax has no Japanese speech. Instead of its English one, each formula gets
+# hidden MathML, which screen readers read in their own language.
 config.write_text(replace(config.read_text(), "window.MathJax = {\n",
-    "window.MathJax = {\n  loader: { paths: { 'mathjax-newcm': new URL('font', document.currentScript.src).href } },\n"))
+    "window.MathJax = {\n"
+    "  loader: { load: ['a11y/assistive-mml'], paths: { 'mathjax-newcm': new URL('font', document.currentScript.src).href } },\n"
+    "  options: { enableSpeech: false, enableBraille: false, enableEnrichment: false, enableComplexity: false, enableExplorer: false,\n"
+    "    enableAssistiveMml: true, menuOptions: { settings: { speech: false, braille: false, enrich: false, assistiveMml: true } } },\n"))
 practice = DIST / "practice/practice.js"
 practice.write_text(replace(practice.read_text(), "https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-svg.js", "../practice/tex-svg.js"))
 
@@ -112,7 +116,7 @@ def crate_licenses() -> str:
     return "\n\n".join(f"{'=' * 70}\n" + "\n".join(names) + f"\n{'=' * 70}\n\n{body}" for body, names in texts.items())
 
 
-mathjax_license = f"{'=' * 70}\nMathJax 4.0.0、MathJax NewCM font 4.0.0、Speech Rule Engine\n{'=' * 70}\n\n" + (MATHJAX / "package/LICENSE").read_text()
+mathjax_license = f"{'=' * 70}\nMathJax 4.0.0、MathJax NewCM font 4.0.0\n{'=' * 70}\n\n" + (MATHJAX / "package/LICENSE").read_text()
 (DIST / "licenses.txt").write_text("\n\n".join([(WEB / "licenses.txt").read_text(), mathjax_license, crate_licenses()]))
 
 outside = [f"{p.relative_to(DIST)}: {m}" for p in DIST.rglob("*") if p.suffix in (".html", ".css") and "equashare" not in p.parts

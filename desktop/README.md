@@ -45,7 +45,8 @@ desktop/scripts/package.sh        # desktop/build/ にインストーラーが�
 cd desktop
 cargo test --release --lib
 cargo run --release --example serve &   # http://127.0.0.1:8790/
-node tests/app.cjs
+node tests/app.cjs        # 操作
+node tests/formulas.cjs   # 全部の型と Lv6 の全問を1問ずつ開く
 ```
 
 漸化式エンジンを更新するときは、`Cargo.toml` の `rev` を `recurrence/engine-lock.json` に合わせます。型が増えたときは、`cargo run --release --example variants > variants.txt` と `python3 recurrence/scripts/ids.py --variants variants.txt` で番号を付けます。

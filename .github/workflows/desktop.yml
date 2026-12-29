@@ -48,6 +48,16 @@ jobs:
       - name: Test the generator
         working-directory: desktop
         run: cargo test --release --locked --lib
+      - name: Open a problem of every kind
+        working-directory: desktop
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --ignore-scripts playwright@1.55.1
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          cargo build --release --locked --example serve
+          ./target/release/examples/serve 8790 &
+          sleep 2
+          node tests/formulas.cjs
       - name: Build the app and the installer
         shell: bash
         run: |
