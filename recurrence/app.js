@@ -120,6 +120,11 @@ function renderRecipe(p) {
   const metrics = c.metrics;
   $('score-info').append(el('p', `完成式の評価：多項式係数の最高次数 ${metrics.coefficient_degree}、指数の次数 ${metrics.exponent_degree}、式の要素数 ${metrics.nodes}、分数の深さ ${metrics.fraction_depth}。`, 'details-note'));
   const proof = $('proof-info');
+  $('download-lean').hidden = !p.lean;
+  if (!p.lean) {
+    proof.textContent = `検証：n=${p.finite_check.first_index ?? 1}〜${p.finite_check.checked_terms} の厳密計算。その場で作った問題のため、Leanでは証明していません。`;
+    return;
+  }
   proof.replaceChildren(document.createTextNode(`検証：Lean ${p.lean.lean_version} / mathlib v4.19.0（公理：${p.lean.axioms.join('、') || 'なし'}）、n=${p.finite_check.first_index ?? 1}〜${p.finite_check.checked_terms} の厳密計算　`));
   const run = runLink();
   if (run) proof.append(run);
@@ -160,7 +165,7 @@ function renderGenerationSummary() {
 $('download-recipe').addEventListener('click', () => download(JSON.stringify(state.current.recipe,null,2), 'json', state.current.id, 'application/json'));
 $('download-lean').addEventListener('click', () => download(state.current.lean.source, 'lean', state.current.id));
 
-startPractice({
+const site = {
   name: 'recurrence',
   batchCounts: BATCH_COUNTS,
   levelText: {0: '基本から発展まで、すべての問題を含みます。', 1: '等差・等比数列、定数の数列、一次式の階差を扱います。',
@@ -183,4 +188,7 @@ startPractice({
   async batch() { return chooseBatch(state.bank, state.authored, state.batchSeen); },
   async tex(p, withAnswer) { return texDocument(p, withAnswer); },
   equashare: equashareSource,
-});
+};
+
+// The desktop app makes the problems on the spot; the site serves the verified bank.
+startPractice(window.desktopApp ? (await import('../desktop/recurrence.mjs')).onTheSpot(site, state) : site);

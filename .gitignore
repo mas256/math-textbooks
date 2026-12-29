@@ -6,3 +6,7 @@ Thumbs.db
 /equashare/
 .integral-engine/
 /integral/engine/
+
+/desktop/dist/
+/desktop/target/
+/desktop/build/

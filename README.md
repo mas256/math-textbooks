@@ -11,6 +11,8 @@
 
 積分の問題生成は、版を固定したRust製の積分エンジンを公開時にWebAssemblyへビルドし、難易度1〜5の問題をブラウザーの中で作ります。仕様とエンジンの更新のしかたは [`integral/README.md`](integral/README.md) にあります。2つの問題生成は画面の動き（`practice/`）を共有しています。
 
+インターネットなしで両方を生成できるWindowsアプリ「数学演習ラボ」は [`desktop/README.md`](desktop/README.md) にあります。
+
 ホームの下部にEquashare v5.0.2のWindows版ダウンロードとWeb版へのリンクを掲載しています。Equashareは教科書一覧には含めていません。
 
 ### Equashare Web版

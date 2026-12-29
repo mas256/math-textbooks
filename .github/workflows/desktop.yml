@@ -1,0 +1,117 @@
+# Windows アプリ「数学演習ラボ」（desktop/）を作り、Windows に入れて動かして確かめる。
+# 公開はしない。できたインストーラーは、この実行の Artifacts から取り出せる。
+name: Windows app
+
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - 'practice/**'
+      - 'recurrence/**'
+      - 'integral/**'
+      - 'shell.css'
+      - 'equashare-lock.json'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Equashare
+        uses: ./.github/actions/build-equashare
+      - name: Build the integral engine
+        uses: ./.github/actions/build-integral
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 nsis
+      - name: Assemble the pages of the app
+        run: |
+          desktop/scripts/get-mathjax.sh "$RUNNER_TEMP/mathjax"
+          python3 recurrence/scripts/assemble-site.py
+          MATHJAX_DIR="$RUNNER_TEMP/mathjax" python3 desktop/scripts/assemble.py
+      - name: Test the generator
+        working-directory: desktop
+        run: cargo test --release --locked --lib
+      - name: Build the app and the installer
+        run: |
+          desktop/scripts/package.sh | tee sums.txt
+          grep MathPracticeLab sums.txt | while read -r sum file; do echo "::notice title=$file::$sum"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: desktop/build/*-setup.exe
+          if-no-files-found: error
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: installer
+      - name: Install
+        run: |
+          $setup = (Get-ChildItem installer -Filter *-setup.exe)[0].FullName
+          $process = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "setup: $($process.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\MathPracticeLab\MathPracticeLab.exe"
+          if (-not (Test-Path $app)) { throw 'the app was not installed' }
+          foreach ($folder in 'Programs', 'Desktop') {
+            $link = Join-Path ([Environment]::GetFolderPath($folder)) '数学演習ラボ.lnk'
+            if (-not (Test-Path -LiteralPath $link)) { throw "no shortcut: $link" }
+          }
+      - name: Use the app
+        env:
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
+          APP_CDP: http://127.0.0.1:9222
+          APP_SCREENSHOTS: ${{ github.workspace }}\screenshots
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP\pw" --no-save --ignore-scripts playwright@1.55.1
+          $env:NODE_PATH = "$env:RUNNER_TEMP\pw\node_modules"
+          New-Item -ItemType Directory screenshots | Out-Null
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\MathPracticeLab\MathPracticeLab.exe" -PassThru
+          foreach ($i in 1..60) {
+            if ($app.HasExited) { throw "the app stopped: $($app.ExitCode)" }
+            try { Invoke-RestMethod http://127.0.0.1:9222/json/version | Out-Null; break } catch { Start-Sleep 1 }
+          }
+          node desktop/tests/app.cjs 2>&1 | Tee-Object result.txt
+          $code = $LASTEXITCODE
+          $text = ((Get-Content result.txt -Raw) ?? '').Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+          if ($code -ne 0) { echo "::error title=app test::$text"; exit 1 }
+          echo "::notice title=app test::$text"
+          if ($app.HasExited) { throw 'the app stopped during the test' }
+          if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(15000)) { throw 'the app did not close' }
+      - name: Uninstall
+        run: |
+          Start-Process "$env:LOCALAPPDATA\Programs\MathPracticeLab\uninstall.exe" -ArgumentList '/S' -Wait
+          foreach ($i in 1..30) { if (Test-Path "$env:LOCALAPPDATA\Programs\MathPracticeLab") { Start-Sleep 1 } }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\MathPracticeLab") { throw 'files are left' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots

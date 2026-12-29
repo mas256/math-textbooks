@@ -1,0 +1,9 @@
+/* アプリだけの部分。フォントは Windows に入っているものを使う。 */
+:root { --font: "Yu Gothic UI", "Meiryo", sans-serif; --mono: Consolas, monospace; }
+.open-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; box-sizing: border-box; padding: 0 10px; }
+.open-form .shell-nav-label { padding-inline: 0; }
+.open-row { display: flex; gap: 6px; min-width: 0; }
+.open-row input { flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--text); font: 13px var(--mono); }
+.open-row button { flex: none; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--active); color: var(--text); font: 13px var(--font); cursor: pointer; }
+.open-status { min-height: 1.4em; margin: 0; font-size: 12px; color: var(--muted); }
+.shell-sidebar-foot { display: grid; gap: 8px; }

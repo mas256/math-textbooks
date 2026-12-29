@@ -6,6 +6,7 @@
 //   batchReady()                 まとめて出題の準備。戻り値は #batch-status の文
 //   families()                   系統の選択肢 [{label, options: [[value, label]]}]
 //   count(level, family)         出題できる問題数（level 0 はすべて）
+//   poolText(level, family)      問題数の代わりに表示する文（省略可）
 //   levelReady(level)            その難易度を選べるか
 //   status(problem)              右上の状態表示（null はまとめて表示中）
 //   next(level, family), find(id)         問題（find は、なければ null）
@@ -25,6 +26,9 @@ const $ = id => document.getElementById(id);
 let adapter;
 const state = { level: 2, family: 'all', current: null, batch: null, hints: 0, busy: false, batchOk: false };
 let mathQueue = Promise.resolve();
+// The desktop app (desktop/) has no address to share: there the problems are shared by number.
+const share = window.desktopApp ? {name: '番号', of: ids => ids}
+  : {name: 'リンク', of: (ids, key) => problemUrl(location.href, ids, key)};
 
 export function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -114,16 +118,16 @@ async function copyLink(button, label, url, anchor) {
   try {
     await navigator.clipboard.writeText(url);
     button.textContent = 'コピーしました';
-    $('action-status').textContent = 'リンクをコピーしました';
+    $('action-status').textContent = share.name + 'をコピーしました';
     clearTimeout(button.restore);
     button.restore = setTimeout(() => { button.textContent = label; }, 2000);
   } catch {
     const field = el('input', undefined, 'link-fallback');
     field.readOnly = true; field.value = url;
-    field.setAttribute('aria-label', label + 'のURL');
+    field.setAttribute('aria-label', share.name);
     anchor.after(field);
     field.select();
-    $('action-status').textContent = 'コピーできませんでした。表示したURLを選択してコピーしてください';
+    $('action-status').textContent = `コピーできませんでした。表示した${share.name}を選択してコピーしてください`;
   }
 }
 
@@ -249,8 +253,8 @@ function questionControls(p, index) {
   button('Equashare', 'equashare', 'この問題をEquashareで開く（新しいタブ）').addEventListener('click', () => openEquashare(p));
   button('TeX', 'tex', 'この問題のTeXを保存（答えを開いている場合は解答も含む）')
     .addEventListener('click', () => downloadTex(p, !answer.hidden));
-  const link = button('リンク', 'link', 'この問題のリンクをコピー');
-  link.addEventListener('click', () => copyLink(link, 'リンク', problemUrl(location.href, p.id), actions));
+  const link = button(share.name, 'link', `この問題の${share.name}をコピー`);
+  link.addEventListener('click', () => copyLink(link, share.name, share.of(p.id), actions));
   box.append(actions, hint, answer);
   return box;
 }
@@ -263,7 +267,7 @@ function resetExercise() {
   $('answer-button').setAttribute('aria-expanded', 'false');
   $('answer-button').textContent = '答え';
   $('hint-button').textContent = 'ヒント';
-  $('copy-link').textContent = 'リンク';
+  $('copy-link').textContent = share.name;
   clearTimeout($('copy-link').restore);
   for (const field of document.querySelectorAll('.link-fallback')) field.remove();
   for (const box of document.querySelectorAll('.recipe-details')) box.open = false;
@@ -319,7 +323,8 @@ function renderBatch(problems) {
 
 function updatePool() {
   const count = adapter.count(state.level, state.family);
-  $('selection-count').textContent = count ? `${count} 問から出題できます` : 'この組合せの問題はまだありません';
+  $('selection-count').textContent = !count ? 'この組合せの問題はまだありません'
+    : adapter.poolText?.(state.level, state.family) ?? `${count} 問から出題できます`;
   $('generate').disabled = state.busy || !count;
   $('level-help').textContent = adapter.levelText[state.level];
   for (const button of document.querySelectorAll('button[data-level]')) {
@@ -456,9 +461,10 @@ export function startPractice(source) {
   $('open-equashare').addEventListener('click', () => openEquashare(state.current));
   $('download-tex').addEventListener('click', () => downloadTex(state.current, !$('answer').hidden));
   $('copy-link').addEventListener('click', () =>
-    copyLink($('copy-link'), 'リンク', problemUrl(location.href, state.current.id), $('single-actions')));
+    copyLink($('copy-link'), share.name, share.of(state.current.id), $('single-actions')));
   $('copy-set-link').addEventListener('click', () =>
-    copyLink($('copy-set-link'), 'この問題セットのリンクをコピー', location.href, $('copy-set-link').parentElement));
+    copyLink($('copy-set-link'), `この問題セットの${share.name}をコピー`, share.of(state.batch.map(p => p.id).join(','), 'batch'),
+      $('copy-set-link').parentElement));
   $('print-problem').addEventListener('click', () => window.print());
   $('retry-math').addEventListener('click', () => {
     const nodes = [$('problem-content'), $('answer'), $('hints')];

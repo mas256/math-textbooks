@@ -1,0 +1,27 @@
+[package]
+name = "math-practice-lab"
+version = "1.0.0"
+edition = "2021"
+description = "数学演習ラボ：漸化式と積分の問題を手元で生成する Windows アプリ"
+publish = false
+
+# The recurrence engine, at the commit in ../recurrence/engine-lock.json.
+[dependencies]
+recurrence-lab = { git = "https://github.com/mas256/recurrence-equation-generator", rev = "0de3d43f30ba3531875a8dbebcd01ca84d68400c" }
+flate2 = "1"
+rand = "0.8"
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+wry = "0.53"
+tao = "0.34"
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+flate2 = "1"
+winresource = "0.1"
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"

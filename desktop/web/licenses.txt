@@ -1,0 +1,11 @@
+数学演習ラボが使っているソフトウェア
+
+・漸化式エンジン、積分エンジン、出題画面：mas256
+  https://github.com/mas256/recurrence-equation-generator
+  https://github.com/mas256/integral-problem-generator
+  https://github.com/mas256/math-textbooks
+・Equashare（MIT License）と、その中の Noto Serif JP（SIL Open Font License 1.1）
+  https://github.com/mas256/Equashare
+・MathJax（Apache License 2.0）
+・Microsoft Edge WebView2 Loader（Microsoft Corporation）
+・以下の Rust のライブラリー
