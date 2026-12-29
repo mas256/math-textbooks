@@ -87,7 +87,7 @@ jobs:
           }
       - name: Use the app
         env:
-          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
+          MATH_PRACTICE_LAB_TEST_PORT: '9222'
           APP_CDP: http://127.0.0.1:9222
           APP_SCREENSHOTS: ${{ github.workspace }}\screenshots
         run: |

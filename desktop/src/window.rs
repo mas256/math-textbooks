@@ -2,7 +2,7 @@
 use math_practice_lab::{respond, CSP};
 use std::{borrow::Cow, collections::HashMap, path::PathBuf};
 use tao::{
-    dpi::LogicalSize,
+    dpi::{LogicalPosition, LogicalSize},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget},
     platform::windows::{IconExtWindows, WindowBuilderExtWindows},
@@ -12,7 +12,7 @@ use windows_sys::Win32::UI::{
     Shell::ShellExecuteW,
     WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, SW_SHOWNORMAL},
 };
-use wry::{http, NewWindowResponse, WebContext, WebView, WebViewBuilder};
+use wry::{http, NewWindowResponse, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
 
 const TITLE: &str = "数学演習ラボ";
 /// How WebView2 shows the custom protocol app://localhost.
@@ -40,14 +40,39 @@ fn fail(message: &str) -> ! {
     std::process::exit(1);
 }
 
+/// 1200×820, or less on a small screen, in the middle of it.
+fn placement(target: &EventLoopWindowTarget<Request>) -> (LogicalSize<f64>, Option<LogicalPosition<f64>>) {
+    let wanted = LogicalSize::new(1200.0, 820.0);
+    let Some(monitor) = target.primary_monitor() else { return (wanted, None) };
+    let (screen, origin) = (monitor.size().to_logical::<f64>(monitor.scale_factor()), monitor.position().to_logical::<f64>(monitor.scale_factor()));
+    // room for the title bar and the taskbar
+    let size = LogicalSize::new(wanted.width.min(screen.width - 40.0), wanted.height.min(screen.height - 110.0));
+    let position = LogicalPosition::new(origin.x + (screen.width - size.width) / 2.0, origin.y + (screen.height - 80.0 - size.height).max(0.0) / 2.0);
+    (size, Some(position))
+}
+
+/// The arguments wry gives by default; the test in .github/workflows/desktop.yml adds a port.
+fn browser_arguments() -> String {
+    let mut arguments = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection");
+    if let Some(port) = std::env::var("MATH_PRACTICE_LAB_TEST_PORT").ok().and_then(|p| p.parse::<u16>().ok()) {
+        arguments.push_str(&format!(" --remote-debugging-port={port}"));
+    }
+    arguments
+}
+
 fn open(url: &str, target: &EventLoopWindowTarget<Request>, proxy: &EventLoopProxy<Request>, context: &mut WebContext) -> (Window, WebView) {
     let icon = Icon::from_resource(1, None).ok();
-    let window = WindowBuilder::new()
+    let (size, position) = placement(target);
+    let mut builder = WindowBuilder::new()
         .with_title(if url.contains("/equashare/") { "Equashare" } else { TITLE })
-        .with_inner_size(LogicalSize::new(1200.0, 820.0))
+        .with_inner_size(size)
         .with_min_inner_size(LogicalSize::new(360.0, 480.0))
         .with_window_icon(icon.clone())
-        .with_taskbar_icon(icon)
+        .with_taskbar_icon(icon);
+    if let Some(position) = position {
+        builder = builder.with_position(position);
+    }
+    let window = builder
         .build(target)
         .unwrap_or_else(|e| fail(&format!("ウィンドウを作れませんでした。\n{e}")));
     let proxy = proxy.clone();
@@ -78,6 +103,7 @@ fn open(url: &str, target: &EventLoopWindowTarget<Request>, proxy: &EventLoopPro
             NewWindowResponse::Deny
         })
         .with_clipboard(true)
+        .with_additional_browser_args(browser_arguments())
         .with_url(url)
         .build(&window)
         .unwrap_or_else(|e| {
