@@ -106,6 +106,18 @@ jobs:
           echo "::notice title=app test::$text"
           if ($app.HasExited) { throw 'the app stopped during the test' }
           if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(15000)) { throw 'the app did not close' }
+      - name: What was on the screen
+        if: failure()
+        run: |
+          Get-CimInstance Win32_Process | Where-Object Name -in 'MathPracticeLab.exe', 'msedgewebview2.exe' | Select-Object ProcessId, CommandLine | Format-List | Out-String -Width 2000
+          Get-Process | Where-Object MainWindowTitle | Select-Object ProcessName, MainWindowTitle | Format-Table -AutoSize
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = [Drawing.Bitmap]::new($area.Width, $area.Height)
+          [Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+          New-Item -ItemType Directory -Force screenshots | Out-Null
+          $image.Save("$PWD\screenshots\desktop.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
+          'IMAGE ' + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\screenshots\desktop.jpg"))
       - name: Uninstall
         run: |
           Start-Process "$env:LOCALAPPDATA\Programs\MathPracticeLab\uninstall.exe" -ArgumentList '/S' -Wait
