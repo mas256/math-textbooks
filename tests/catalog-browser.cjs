@@ -21,7 +21,8 @@ function catalogFor(book) {
   if (book === books[0]) {
     catalog.toc = [
       {title: '第1章 はじめに', page: 9, sections: [{title: '1.1 本書について', page: 9}]},
-      {title: '第2章 置換と部分', page: 11},
+      {title: '第2章 置換と部分', page: 11, part: '第一部 積分の解法'},
+      {title: '第3章 部分分数', page: 15, part: '第一部 積分の解法'},
       {title: 42},
     ];
     catalog.history = [
@@ -69,7 +70,7 @@ const noOverflow = async (page, label) => assert.ok(
     assert.equal(await mobile.getAttribute('href'), pdfHref(books[0], books[0].title + '-スマホ版-v2.0.1.pdf'));
     assert.equal(await page.locator('#release-mobile-pdf-1').count(), 0);
     assert.equal(await page.locator('#book-detail-1').isVisible(), true);
-    assert.match(await page.locator('#book-card-0 .book-meta').textContent(), /2章 · v2\.0\.1 · A4 \/ スマホ/);
+    assert.match(await page.locator('#book-card-0 .book-meta').textContent(), /3章 · v2\.0\.1 · A4 \/ スマホ/);
     const left = await a4.boundingBox(), right = await mobile.boundingBox();
     assert.ok(right.x >= left.x + left.width && Math.abs(left.y + left.height / 2 - right.y - right.height / 2) < 2,
       `Reading links are not adjacent at ${width}px`);
@@ -123,7 +124,9 @@ const noOverflow = async (page, label) => assert.ok(
   await page.click('#book-link-0');
   await page.locator('#release-version').filter({hasText: 'v2.0.1'}).waitFor();
   assert.equal(await page.getAttribute('#tab-toc', 'aria-selected'), 'true');
-  assert.equal(await page.locator('#toc-list > li').count(), 2, 'Invalid toc entries are dropped');
+  assert.equal(await page.locator('#toc-list > li').count(), 3, 'Invalid toc entries are dropped');
+  assert.deepEqual(await page.locator('.toc-part').allTextContents(), ['第一部 積分の解法'], 'A part heading appears once, above its first chapter');
+  assert.equal(await page.locator('#toc-1 > .toc-part').count(), 1);
   assert.equal(await page.locator('#toc-0 .toc-title a').getAttribute('href'), pdfHref(books[0], books[0].title + '-v2.0.1.pdf', '#page=9'));
   assert.equal(await page.locator('#release-mobile-pdf').textContent(), 'スマホ版で読む');
   assert.ok((await page.getAttribute('#latest-pdf', 'href')).includes('?sha='));

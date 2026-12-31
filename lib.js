@@ -113,6 +113,7 @@ function cleanToc(entries, depth = 1) {
     const item = { title: entry.title.trim() };
     if (Number.isInteger(entry.page) && entry.page > 0) item.page = entry.page;
     if (depth < 2) {
+      if (typeof entry.part === "string" && entry.part.trim()) item.part = entry.part.trim();
       const sections = cleanToc(entry.sections, depth + 1);
       if (sections.length) item.sections = sections;
     }

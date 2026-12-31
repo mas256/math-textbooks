@@ -117,7 +117,11 @@ function renderToc(book, catalog) {
           pageLink(book, catalog, section, ""),
           section.page ? el("span", { class: "toc-page" }, "p." + section.page) : null))))
       : null;
-    return el("li", { id: "toc-" + index }, row, sections);
+    // 部のある本では、部が変わる章の上に部の見出しを出す。
+    const part = chapter.part && chapter.part !== catalog.toc[index - 1]?.part
+      ? el("p", { class: "toc-part" }, chapter.part)
+      : null;
+    return el("li", { id: "toc-" + index }, part, row, sections);
   });
   const note = catalog.toc.some((entry) => entry.page)
     ? el("p", { class: "muted", style: "margin-top: 10px" }, "章・節の名前を押すと、正式版PDFのそのページが開きます。")
