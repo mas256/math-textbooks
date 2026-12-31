@@ -1,11 +1,13 @@
 // 本棚のService Worker。組み立て時に REVISION が公開版の番号に置き換わる。
 // - ?v=付きのCSS・JS(版ごとに不変)と、版付きのURLのCDN・フォントはキャッシュ優先
-// - ページ(HTML)と books.json などのJSONは、保存分をすぐ返して裏で更新
+// - ページ(HTML)とJSONは通信を優先し、届かないか遅いときだけ保存分を返す(公開直後から新しい内容になる)
+// - 版番号のないその他の部品は、保存分をすぐ返して裏で更新
 // - PDF、Equashare、その他の外部サイトには手を出さない
 const REVISION = "__REVISION__";
 const STATIC = "bookshelf-static-" + REVISION;
 const RUNTIME = "bookshelf-runtime";
 const SHARED = "bookshelf-shared";
+const NETWORK_WAIT_MS = 2000;
 const SCOPE = new URL(self.registration.scope);
 const PRECACHE = ["shell.css", "shell.js", "lib.js", "styles.css", "app.js", "book.js"]
   .map((name) => new URL(name + "?v=" + REVISION, SCOPE).href);
@@ -46,6 +48,20 @@ async function staleWhileRevalidate(event, cacheName) {
   return network;
 }
 
+// The network answers first; a saved copy is used offline or after NETWORK_WAIT_MS.
+async function networkFirst(event, cacheName) {
+  const cache = await caches.open(cacheName);
+  const network = fetch(event.request).then((response) => {
+    if (response.ok) cache.put(event.request, response.clone());
+    return response;
+  });
+  const hit = await cache.match(event.request, { ignoreVary: true });
+  if (!hit) return network;
+  event.waitUntil(network.catch(() => {}));
+  const wait = new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT_MS, hit));
+  return Promise.race([network.catch(() => hit), wait]);
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -56,7 +72,9 @@ self.addEventListener("fetch", (event) => {
     if (/\.pdf$/i.test(url.pathname)) return;
     if (url.searchParams.has("v")) {
       event.respondWith(cacheFirst(request, STATIC));
-    } else if (request.mode === "navigate" || /\.(json|js|css|svg|png|ico|webmanifest)$/i.test(url.pathname)) {
+    } else if (request.mode === "navigate" || /\.json$/i.test(url.pathname)) {
+      event.respondWith(networkFirst(event, RUNTIME));
+    } else if (/\.(js|css|svg|png|ico|webmanifest)$/i.test(url.pathname)) {
       event.respondWith(staleWhileRevalidate(event, RUNTIME));
     }
     return;

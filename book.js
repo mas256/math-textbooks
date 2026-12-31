@@ -1,7 +1,7 @@
 // 教科書ページ:概要・目次・版の履歴のタブと、版の情報。
 import {
-  bookColor, chapterCount, disabledLink, el, loadBooks, loadCatalog, pdfUrl,
-  readingLink, siteUrl, timeElement,
+  bookColor, chapterCount, disabledLink, el, loadBooks, loadCatalog, onCatalogUpdate, pdfUrl,
+  readingLink, siteUrl, timeElement, tocNumbers,
 } from "./lib.js";
 
 const TABS = ["about", "toc", "history"];
@@ -105,9 +105,10 @@ function renderToc(book, catalog) {
       "この本の目次はまだ公開されていません。教科書のPages公開時に、PDFのしおりから自動で作られます。"));
     return;
   }
+  const numbers = tocNumbers(catalog.toc);
   const items = catalog.toc.map((chapter, index) => {
     const row = el("div", { class: "toc-row" },
-      el("span", { class: "toc-index", "aria-hidden": "true" }, String(index + 1).padStart(2, "0")),
+      el("span", { class: "toc-index", "aria-hidden": "true" }, numbers[index]),
       pageLink(book, catalog, chapter, "toc-title"),
       chapter.page ? el("span", { class: "toc-page" }, "p." + chapter.page) : null);
     const sections = chapter.sections?.length
@@ -192,6 +193,17 @@ function notFound() {
     el("div", { class: "button-row" }, el("a", { class: "button", href: siteUrl("./") }, "本棚に戻る"))));
 }
 
+function renderCatalog(book, catalog) {
+  $("book-title").textContent = catalog.title;
+  $("crumb-title").textContent = catalog.title;
+  document.title = catalog.title + " — 数学書の本棚";
+  renderReading(book, catalog);
+  renderAbout(book, catalog);
+  renderToc(book, catalog);
+  renderHistory(book, catalog);
+  renderInfo(book, catalog);
+}
+
 async function main() {
   setupTabs();
   let books;
@@ -211,15 +223,11 @@ async function main() {
   renderAbout(book, null);
   renderInfo(book, null);
   try {
-    const catalog = await loadCatalog(book);
-    $("book-title").textContent = catalog.title;
-    $("crumb-title").textContent = catalog.title;
-    document.title = catalog.title + " — 数学書の本棚";
-    renderReading(book, catalog);
-    renderAbout(book, catalog);
-    renderToc(book, catalog);
-    renderHistory(book, catalog);
-    renderInfo(book, catalog);
+    renderCatalog(book, await loadCatalog(book));
+    onCatalogUpdate(book, (catalog) => {
+      renderCatalog(book, catalog);
+      followHash();
+    });
   } catch (error) {
     console.warn("公開PDF情報を取得できませんでした:", book.site, error);
     $("release-version").textContent = "取得できません";
