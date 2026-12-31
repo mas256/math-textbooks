@@ -1,6 +1,6 @@
 // ホーム:前回開いた本、教科書の一覧、演習の入口、最近の更新。
 import {
-  bookColor, bookUrl, chapterCount, el, loadBooks, loadCatalog,
+  bookColor, bookUrl, chapterCount, el, loadBooks, loadCatalog, onCatalogUpdate,
   pdfUrl, readLastOpened, readingLink, disabledLink, siteUrl, timeElement,
 } from "./lib.js";
 
@@ -20,7 +20,6 @@ function bookCard(book) {
   const titleLink = el("a", { href: bookUrl(book), id: "book-link-" + i }, book.title);
   const title = el("h3", { id: "book-title-" + i }, titleLink);
   const pdf = disabledLink("PDF", { class: "button button-solid", id: "release-pdf-" + i, "aria-label": book.title + "をPDFで読む" });
-  const second = el("a", { class: "button", href: bookUrl(book), id: "book-detail-" + i, "aria-label": book.title + "の詳細" }, "詳細");
   const meta = el("p", { class: "book-meta" },
     el("span", { id: "book-chapters-" + i }),
     el("span", { id: "release-version-" + i }, "確認中…"),
@@ -31,7 +30,11 @@ function bookCard(book) {
     title,
     el("p", { class: "description" }, book.description || ""),
     meta,
-    el("div", { class: "card-actions", id: "book-actions-" + i }, pdf, second));
+    el("div", { class: "card-actions", id: "book-actions-" + i }, pdf, detailLink(book)));
+}
+
+function detailLink(book) {
+  return el("a", { class: "button", href: bookUrl(book), id: "book-detail-" + book.index, "aria-label": book.title + "の詳細" }, "詳細");
 }
 
 function fillCard(book, catalog) {
@@ -51,7 +54,7 @@ function fillCard(book, catalog) {
     });
     actions.replaceChildren(pdf, mobile);
   } else {
-    actions.replaceChildren(pdf, document.getElementById("book-detail-" + i));
+    actions.replaceChildren(pdf, detailLink(book));
   }
 }
 
@@ -80,12 +83,15 @@ async function showResume(books) {
   const actions = document.getElementById("resume-actions");
   actions.replaceChildren(detail);
   section.hidden = false;
-  try {
-    const catalog = await loadCatalog(book);
+  const render = (catalog) => {
     document.getElementById("resume-title").textContent = catalog.title;
     actions.replaceChildren(
       readingLink(book, resumeLink(book, catalog, last.kind), "続きを読む", last.kind, { class: "button button-accent", id: "resume-open" }),
       detail);
+  };
+  try {
+    render(await loadCatalog(book));
+    onCatalogUpdate(book, render);
   } catch {
     // The detail link stays available when the catalog cannot be read.
   }
@@ -159,6 +165,13 @@ async function main() {
   }));
   grid.setAttribute("aria-busy", "false");
   renderUpdates(books, results);
+  for (const book of books) {
+    onCatalogUpdate(book, (catalog) => {
+      fillCard(book, catalog);
+      results[book.index] = { status: "fulfilled", value: catalog };
+      renderUpdates(books, results);
+    });
+  }
 }
 
 main();

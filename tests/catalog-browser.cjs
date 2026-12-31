@@ -9,11 +9,12 @@ const fs = require('node:fs');
 const books = JSON.parse(fs.readFileSync('books.json', 'utf8'));
 const base = process.env.CATALOG_TEST_URL || 'http://127.0.0.1:8787/';
 let corrupt = false;
+let version = 'v2.0.1';
 
 function catalogFor(book) {
-  const pdf = book.title + '-v2.0.1.pdf';
-  const release = {version: 'v2.0.1', updated_at: '2026-10-13T00:00:00Z', pdf, sha256: 'a'.repeat(64)};
-  if (book === books[0]) release.mobile = {pdf: book.title + '-スマホ版-v2.0.1.pdf', sha256: 'b'.repeat(64)};
+  const pdf = book.title + `-${version}.pdf`;
+  const release = {version, updated_at: '2026-10-13T00:00:00Z', pdf, sha256: 'a'.repeat(64)};
+  if (book === books[0]) release.mobile = {pdf: book.title + `-スマホ版-${version}.pdf`, sha256: 'b'.repeat(64)};
   const latest = {...release, pdf: 'latest-' + pdf, sha256: 'c'.repeat(64), updated_at: '2026-11-01T00:00:00Z'};
   if (release.mobile) latest.mobile = {...release.mobile, pdf: 'latest-' + release.mobile.pdf};
   if (corrupt && release.mobile) release.mobile.pdf = '../wrong.pdf';
@@ -41,12 +42,11 @@ const noOverflow = async (page, label) => assert.ok(
   const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
   // Service workers are checked separately below, so mocked responses are never served from their cache here.
   const context = await browser.newContext({serviceWorkers: 'block'});
-  let catalogRequests = 0;
   const mockCatalog = route => {
-    catalogRequests++;
     const book = books.find(candidate => new URL('catalog.json', candidate.site).href === route.request().url());
     return route.fulfill({json: catalogFor(book)});
   };
+  const failCatalog = route => route.abort();
   await context.route('**/catalog.json', mockCatalog);
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.fulfill({body: ''}));
   await context.route(/\.pdf(\?|#|$)/, route => route.fulfill({contentType: 'application/pdf', body: '%PDF-test'}));
@@ -91,11 +91,26 @@ const noOverflow = async (page, label) => assert.ok(
     }
   }
 
-  // A reload within the freshness window reuses the saved data without asking the network.
-  const requestsBefore = catalogRequests;
+  // A new release replaces the saved version, links and updates on the page that is already open.
+  version = 'v3.0.0';
   await page.reload();
+  await page.locator('#release-version-0').filter({hasText: 'v3.0.0'}).waitFor();
+  await page.locator('#release-version-1').filter({hasText: 'v3.0.0'}).waitFor();
+  assert.equal(await page.locator('#release-pdf-0').getAttribute('href'), pdfHref(books[0], books[0].title + '-v3.0.0.pdf'));
+  assert.equal(await page.locator('#release-mobile-pdf-0').getAttribute('href'), pdfHref(books[0], books[0].title + '-スマホ版-v3.0.0.pdf'));
+  version = 'v2.0.1';
+  await page.goto(await page.getAttribute('#book-link-0', 'href'));
+  await page.locator('#release-version').filter({hasText: 'v2.0.1'}).waitFor();
+  assert.equal(await page.locator('#release-pdf').getAttribute('href'), pdfHref(books[0], books[0].title + '-v2.0.1.pdf'));
+
+  // The saved copy is shown while the server cannot be reached.
+  await context.unroute('**/catalog.json', mockCatalog);
+  await context.route('**/catalog.json', failCatalog);
+  await page.goto(base);
   await page.locator('#release-version-0').filter({hasText: 'v2.0.1'}).waitFor();
-  assert.equal(catalogRequests, requestsBefore, 'Catalogs are read from the device cache on reload');
+  await context.unroute('**/catalog.json', failCatalog);
+  await context.route('**/catalog.json', mockCatalog);
+  errors.length = 0;
 
   // Drill entry keeps the chosen level.
   await page.setViewportSize({width: 1280, height: 900});
@@ -127,6 +142,7 @@ const noOverflow = async (page, label) => assert.ok(
   assert.equal(await page.locator('#toc-list > li').count(), 3, 'Invalid toc entries are dropped');
   assert.deepEqual(await page.locator('.toc-part').allTextContents(), ['第一部 積分の解法'], 'A part heading appears once, above its first chapter');
   assert.equal(await page.locator('#toc-1 > .toc-part').count(), 1);
+  assert.deepEqual(await page.locator('.toc-index').allTextContents(), ['01', '02', '03'], 'Numbers follow the chapters');
   assert.equal(await page.locator('#toc-0 .toc-title a').getAttribute('href'), pdfHref(books[0], books[0].title + '-v2.0.1.pdf', '#page=9'));
   assert.equal(await page.locator('#release-mobile-pdf').textContent(), 'スマホ版で読む');
   assert.ok((await page.getAttribute('#latest-pdf', 'href')).includes('?sha='));

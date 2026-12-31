@@ -19,9 +19,9 @@ export function bookColor(index) {
   return `var(--book-${index % 6})`;
 }
 
-// 取得したデータはこの端末に保存し、次回からは保存分をすぐ使う(古ければ裏で取り直す)。
+// 取得したデータはこの端末に保存し、次回からは保存分をすぐ使う。
+// 保存分を使ったときも毎回取り直し、内容が変わっていれば開いているページに反映する。
 const CACHE_PREFIX = "bookshelf:cache:";
-const FRESH_MS = 10 * 60 * 1000;
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 export const REVISION = document.querySelector('meta[name="bookshelf-revision"]')?.content || "dev";
 
@@ -43,28 +43,32 @@ function writeCache(key, data) {
   }
 }
 
-// Stale-while-revalidate: a valid saved copy is returned at once; when it is older
-// than FRESH_MS it is refreshed in the background for the next page.
+// Stale-while-revalidate: `first` is a valid saved copy (or the network response), and
+// `update` resolves to newer data when the server has something else, otherwise to null.
 function cachedJson(key, url, validate) {
   const refresh = async () => {
-    const response = await fetch(url);
+    // "no-cache" asks the server every time; unchanged files are answered without a body.
+    const response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) throw new Error(new URL(url).pathname + ": " + response.status);
     const data = await response.json();
     const value = validate(data);
     writeCache(key, data);
-    return value;
+    return { data, value };
   };
   const hit = readCache(key);
   if (hit) {
     try {
       const value = validate(hit.data);
-      if (Date.now() - hit.at > FRESH_MS) refresh().catch(() => {});
-      return Promise.resolve(value);
+      const saved = JSON.stringify(hit.data);
+      const update = refresh()
+        .then((fresh) => (JSON.stringify(fresh.data) === saved ? null : fresh.value))
+        .catch(() => null);
+      return { first: Promise.resolve(value), update };
     } catch {
       // A saved copy that no longer validates is ignored.
     }
   }
-  return refresh();
+  return { first: refresh().then((fresh) => fresh.value), update: Promise.resolve(null) };
 }
 
 function validateBooks(books) {
@@ -75,7 +79,7 @@ function validateBooks(books) {
 let booksPromise;
 export function loadBooks() {
   // The key includes the deployed revision so a new deploy reads the new list at once.
-  booksPromise ??= cachedJson("books:" + REVISION, siteUrl("books.json"), validateBooks);
+  booksPromise ??= cachedJson("books:" + REVISION, siteUrl("books.json"), validateBooks).first;
   try {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith(CACHE_PREFIX + "books:") && key !== CACHE_PREFIX + "books:" + REVISION) localStorage.removeItem(key);
@@ -86,15 +90,30 @@ export function loadBooks() {
   return booksPromise;
 }
 
-const catalogPromises = new Map();
-export function loadCatalog(book) {
-  if (!catalogPromises.has(book.site)) {
+const catalogs = new Map();
+function catalogEntry(book) {
+  if (!catalogs.has(book.site)) {
     const site = new URL(book.site);
-    catalogPromises.set(book.site, site.protocol !== "https:"
-      ? Promise.reject(new Error("Pages URLはHTTPSで指定してください"))
-      : cachedJson("catalog:" + book.site, new URL("catalog.json", site).href, validateCatalog));
+    const entry = site.protocol !== "https:"
+      ? { first: Promise.reject(new Error("Pages URLはHTTPSで指定してください")), update: Promise.resolve(null) }
+      : cachedJson("catalog:" + book.site, new URL("catalog.json", site).href, validateCatalog);
+    catalogs.set(book.site, entry);
+    entry.update.then((catalog) => {
+      if (catalog) entry.first = Promise.resolve(catalog);
+    });
   }
-  return catalogPromises.get(book.site);
+  return catalogs.get(book.site);
+}
+
+export function loadCatalog(book) {
+  return catalogEntry(book).first;
+}
+
+// 保存分を表示した後に新しい公開情報が届いたときだけ、render をもう一度呼ぶ。
+export function onCatalogUpdate(book, render) {
+  catalogEntry(book).update.then((catalog) => {
+    if (catalog) render(catalog);
+  });
 }
 
 export function pdfUrl(book, info, development = false, page = 0) {
@@ -153,6 +172,16 @@ export function validateCatalog(catalog) {
   }
   // 目次と版の履歴は表示を補うだけなので、不正な項目は捨てて読み込みは続ける。
   return { ...catalog, toc: cleanToc(catalog.toc), history: cleanHistory(catalog.history) };
+}
+
+// 目次の左端に出す番号。章のある本では章の番号に合わせ(序章は節が0.1からなので00)、
+// 章でない項目は空にする。章のない本では上からの順番を出す。
+export function tocNumbers(toc) {
+  const chapters = toc.map((entry) => /^第\s*(\d+)\s*章/.exec(entry.title)?.[1]
+    ?? (/^序章/.test(entry.title) ? "0" : null));
+  const numbered = chapters.some((number) => number !== null);
+  return toc.map((_, index) => (numbered ? chapters[index] ?? "" : String(index + 1)))
+    .map((number) => number && number.padStart(2, "0"));
 }
 
 export function chapterCount(catalog) {
