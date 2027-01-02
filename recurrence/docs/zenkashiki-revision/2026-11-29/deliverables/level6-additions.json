@@ -1,0 +1,77 @@
+[
+  {
+    "id": "authored-hyperbolic-sub-01",
+    "level": 6,
+    "authorship": "hand_authored",
+    "category": {
+      "id": "hyperbolic_substitution",
+      "label": "双曲線置換",
+      "textbook_section": "3.3 三角関数・双曲線関数置換と対称式"
+    },
+    "title": "双曲線（逆数和）置換による非線形漸化式",
+    "statement": "次の条件によって定められる数列 $\\{a_n\\}$ の一般項を求めよ．\n\\[ a_1 = \\frac{5}{4}, \\qquad a_{n+1} = 2a_n^2 - 1 \\quad (n = 1, 2, 3, \\dots) \\]",
+    "hint": "$|a_1| > 1$ であるため $\\cos\\theta$ による置換は使えない．$a_n > 1$ を確認したうえで，$a_n = \\frac{1}{2}\\left(b_n + \\frac{1}{b_n}\\right)\\;(b_n > 1)$ とおく双曲線（逆数和）置換を試みよう．",
+    "answer": "a_n = \\frac{1}{2}\\left(2^{2^{n-1}} + 2^{-2^{n-1}}\\right)",
+    "solution": "すべての自然数 $n$ に対して $a_n > 1$ であることを数学的帰納法で示す．\n(i) $n=1$ のとき，$a_1 = \\frac{5}{4} > 1$ より成り立つ．\n(ii) $n=k$ のとき $a_k > 1$ と仮定すると，$a_{k+1} - 1 = 2(a_k^2 - 1) > 0$ より $a_{k+1} > 1$．\nよってすべての $n \\ge 1$ で $a_n > 1$ である．\n\nここで $b_1 = 2$ とおくと，$a_1 = \\frac{1}{2}\\left(2 + \\frac{1}{2}\\right) = \\frac{5}{4}$ を満たす．\n数列 $\\{b_n\\}$ を $b_{n+1} = b_n^2$（すなわち $b_n = 2^{2^{n-1}}$）で定めると，数学的帰納法によりすべての $n$ で $a_n = \\frac{1}{2}\\left(b_n + \\frac{1}{b_n}\\right)$ が成り立つことを示せる．\nしたがって，求める一般項は\n\\[ a_n = \\frac{1}{2}\\left(2^{2^{n-1}} + 2^{-2^{n-1}}\\right) \\]"
+  },
+  {
+    "id": "authored-limit-squeeze-01",
+    "level": 6,
+    "authorship": "hand_authored",
+    "category": {
+      "id": "recurrence_limit",
+      "label": "漸化式と極限",
+      "textbook_section": "5.2 行き詰まったときの対処法 / 6.2 発展・入試難関演習"
+    },
+    "title": "不動点との差の評価とはさみうちの原理",
+    "statement": "次の条件によって定められる数列 $\\{a_n\\}$ について，極限値 $\\lim_{n \\to \\infty} a_n$ を求めよ．\n\\[ a_1 = 2, \\qquad a_{n+1} = \\frac{a_n^2 + 2}{2a_n + 1} \\quad (n = 1, 2, 3, \\dots) \\]",
+    "hint": "極限値の候補（不動点 $\\alpha = \\frac{\\alpha^2+2}{2\\alpha+1}$）を求め，$a_n > 1$ を示したうえで $a_{n+1} - 1$ を $a_n - 1$ の定数倍以下で上から抑えよう．",
+    "answer": "\\lim_{n \\to \\infty} a_n = 1",
+    "solution": "すべての自然数 $n$ に対して $a_n > 1$ であることを数学的帰納法で示す．$n=1$ で $a_1=2>1$，$a_k>1$ のとき $a_{k+1}-1 = \\frac{(a_k-1)^2}{2a_k+1} > 0$．\nまた $a_{n+1}-a_n = -\\frac{(a_n-1)(a_n+2)}{2a_n+1} < 0$ より $1 < a_n \\le 2$．\nよって $0 < a_{n+1}-1 = \\frac{a_n-1}{2a_n+1}(a_n-1) < \\frac{1}{3}(a_n-1)$ を繰り返し，$0 < a_n - 1 < \\left(\\frac{1}{3}\\right)^{n-1}$．\nはさみうちの原理より $\\lim_{n \\to \\infty} a_n = 1$．"
+  },
+  {
+    "id": "authored-mod-period-01",
+    "level": 6,
+    "authorship": "hand_authored",
+    "category": {
+      "id": "modular_period",
+      "label": "剰余類と周期",
+      "textbook_section": "5.2 行き詰まったときの対処法 / 6.2 発展・入試難関演習"
+    },
+    "title": "法 $5$ の線形漸化式と最小周期",
+    "statement": "数列 $\\{a_n\\}$ を $a_1 = 1$ とし，すべての自然数 $n$ に対して $a_{n+1}$ は $2a_n + n$ を $5$ で割った余り（$0, 1, 2, 3, 4$ のいずれか）として定める．このとき，$a_{2026}$ および和 $\\sum_{k=1}^{2026} a_k$ を求めよ．",
+    "hint": "$\\pmod 5$ の世界で $a_{n+1} \\equiv 2a_n + n \\pmod 5$ を解くか，$2^{n-1} \\pmod 5$ の周期 $4$ と $n \\pmod 5$ の周期 $5$ の最小公倍数である周期 $20$ に注目しよう．",
+    "answer": "a_{2026} = 4, \\qquad \\sum_{k=1}^{2026} a_k = 4057",
+    "solution": "$a_n \\equiv 3 \\cdot 2^{n-1} - n - 1 \\pmod 5$ より周期は $\\mathrm{lcm}(4,5)=20$．\n第1〜20項は $1,3,3,4,2, 4,4,0,3,0, 0,1,4,1,1, 2,0,2,2,3$ で1周期の和は $40$．\n$2026 = 20 \\times 101 + 6$ より $a_{2026} = a_6 = 4$，総和は $40 \\times 101 + (1+3+3+4+2+4) = 4057$．"
+  },
+  {
+    "id": "authored-parity-limit-01",
+    "level": 6,
+    "authorship": "hand_authored",
+    "category": {
+      "id": "parity_recurrence_limit",
+      "label": "添字の偶奇と極限",
+      "textbook_section": "5.2 行き詰まったときの対処法 / 6.2 発展・入試難関演習"
+    },
+    "title": "添字の偶奇で切り替わる漸化式と振動",
+    "statement": "次の条件によって定められる数列 $\\{a_n\\}$ について，$a_{2k-1}$ および $a_{2k}\\;(k = 1, 2, 3, \\dots)$ をそれぞれ $k$ の式で表し，数列 $\\{a_n\\}$ の収束・発散を調べよ．\n\\[ a_1 = 3, \\qquad a_{n+1} = \\begin{cases} \\dfrac{1}{2}a_n + 1 & (n \\text{ が奇数のとき}) \\\\[6pt] \\dfrac{1}{3}a_n + 2 & (n \\text{ が偶数のとき}) \\end{cases} \\]",
+    "hint": "$a_{2k} = \\frac{1}{2}a_{2k-1}+1$ を $a_{2k+1} = \\frac{1}{3}a_{2k}+2$ に代入して $a_{2k+1}$ と $a_{2k-1}$ の漸化式を作ろう．",
+    "answer": "a_{2k-1} = \\frac{14}{5} + \\frac{1}{5}\\left(\\frac{1}{6}\\right)^{k-1}, \\quad a_{2k} = \\frac{12}{5} + \\frac{1}{10}\\left(\\frac{1}{6}\\right)^{k-1}, \\quad \\text{発散（振動）}",
+    "solution": "$a_{2k+1} = \\frac{1}{6}a_{2k-1} + \\frac{7}{3}$ より不動点 $\\frac{14}{5}$ を引いて $a_{2k-1} = \\frac{14}{5} + \\frac{1}{5}\\left(\\frac{1}{6}\\right)^{k-1}$，$a_{2k} = \\frac{12}{5} + \\frac{1}{10}\\left(\\frac{1}{6}\\right)^{k-1}$．\n奇数項は $\\frac{14}{5}$，偶数項は $\\frac{12}{5}$ に収束するため，全体としては振動して発散する．"
+  },
+  {
+    "id": "authored-prob-recurrence-01",
+    "level": 6,
+    "authorship": "hand_authored",
+    "category": {
+      "id": "probability_recurrence",
+      "label": "確率漸化式",
+      "textbook_section": "4.3 和 S_n を含む漸化式・立式と確率漸化式"
+    },
+    "title": "2連勝終了ゲームの確率漸化式",
+    "statement": "A，Bの2人が対戦ゲームを繰り返し行う．1回の対戦でAが勝つ確率は $\\frac{1}{3}$，Bが勝つ確率は $\\frac{1}{3}$，引き分けとなる確率は $\\frac{1}{3}$ であり，各回の結果は独立であるとする．先に2連勝した方を優勝としてゲームを終了する（引き分けが出た場合は連勝数は $0$ に戻る）．$n$ 回目の対戦終了時点でまだ優勝者が決まっていない確率 $p_n\\;(n = 1, 2, 3, \\dots)$ を求めよ．",
+    "hint": "直前が引き分け（$X_n$）と直前にAまたはBが1勝（$Y_n$）の2状態に分け，対称性を利用して $p_n = X_n + Y_n$ の3項間漸化式を導こう．",
+    "answer": "p_n = \\frac{1+\\sqrt{2}}{2}\\left(\\frac{1+\\sqrt{2}}{3}\\right)^n + \\frac{1-\\sqrt{2}}{2}\\left(\\frac{1-\\sqrt{2}}{3}\\right)^n",
+    "solution": "$X_{n+1} = \\frac{1}{3}p_n$，$Y_{n+1} = \\frac{2}{3}X_n + \\frac{1}{3}Y_n$ より $p_{n+1} = \\frac{2}{3}p_n + \\frac{1}{9}p_{n-1}$．\n$p_0=1, p_1=1$ と特性根 $\\frac{1 \\pm \\sqrt{2}}{3}$ より上式を得る．"
+  }
+]
