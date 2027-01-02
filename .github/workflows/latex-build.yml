@@ -50,7 +50,7 @@ jobs:
 
       - name: Build
         id: build
-        uses: mas256/math-textbooks/latex-build@claude/confident-franklin-4lplnz
+        uses: mas256/math-textbooks/latex-build@main
         with:
           book: ${{ inputs.book }}
           engine: ${{ inputs.engine }}
@@ -60,7 +60,7 @@ jobs:
 
       - name: Store the PDFs next to their sources
         if: env.STORE == 'true'
-        uses: mas256/math-textbooks/latex-build/store@claude/confident-franklin-4lplnz
+        uses: mas256/math-textbooks/latex-build/store@main
         with:
           token: ${{ github.token }}
 
