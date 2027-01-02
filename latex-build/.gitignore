@@ -1,0 +1,11 @@
+/out/
+__pycache__/
+svg-inkscape/
+*.aux
+*.dvi
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.pdf
+*.toc

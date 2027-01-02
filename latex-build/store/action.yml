@@ -1,0 +1,21 @@
+# 組んだPDFを原稿と同じフォルダーにコミットする。
+name: Store PDFs
+description: build.py documents が組んだPDFを、呼び出し元のリポジトリにコミットする
+inputs:
+  token:
+    description: contents write のトークン
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+        echo "::add-mask::$auth"
+        # トークンはこの手順の環境変数だけで渡し、.git/config には残さない。
+        export GIT_CONFIG_COUNT=1
+        export GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader"
+        export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+        python3 "$GITHUB_ACTION_PATH/../scripts/store.py" --push "$GITHUB_REF_NAME"

@@ -1,0 +1,40 @@
+# 共通のLaTeXビルドを変えたとき、latex-build/tests/ の原稿で「全文書」と「教科書1冊」の両方を試す。
+name: Test LaTeX build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "latex-build/**"
+      - ".github/workflows/latex-build*.yml"
+  pull_request:
+    paths:
+      - "latex-build/**"
+      - ".github/workflows/latex-build*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documents:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./latex-build
+      - run: python3 latex-build/tests/check.py documents
+
+  book:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./latex-build
+        with:
+          book: latex-build/tests/book/main.tex
+          engine: uplatex
+      - run: python3 latex-build/tests/check.py book

@@ -1,0 +1,66 @@
+# ビルドの手順の本体。呼び出し側は .github/workflows/latex-build.yml を使う。
+name: Build LaTeX
+description: 固定したTeX Liveで原稿を組む。既定は変更に関係する文書、bookを指定すると教科書1冊
+inputs:
+  book:
+    description: 教科書の入口の.tex。空なら変更に関係する文書を組み、PDFを原稿の隣に置く
+    default: ""
+  engine:
+    description: 教科書のエンジン。空なら原稿から決める
+    default: ""
+  all:
+    description: trueなら、変更に関係なく全文書を組む
+    default: "false"
+  commit:
+    description: build-info.json に記録するコミット
+    default: ""
+outputs:
+  failed:
+    description: 組めなかった文書の数
+    value: ${{ steps.documents.outputs.failed }}
+runs:
+  using: composite
+  steps:
+    - name: Select the documents affected by the changes
+      id: select
+      if: inputs.book == ''
+      shell: bash
+      env:
+        BUILD_ALL: ${{ inputs.all }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/build.py" select
+
+    - name: Set up TeX Live
+      if: inputs.book != '' || steps.select.outputs.count != '0'
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/scripts/setup-tex.sh"
+
+    - name: Build all documents
+      id: documents
+      if: inputs.book == ''
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/scripts/build.py" documents
+
+    - name: Run the book's checks before building
+      if: inputs.book != ''
+      shell: bash
+      run: if [ -f scripts/ci-before-build.sh ]; then bash scripts/ci-before-build.sh; fi
+
+    - name: Build the book
+      if: inputs.book != ''
+      shell: bash
+      env:
+        BOOK: ${{ inputs.book }}
+        ENGINE: ${{ inputs.engine }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/build.py" book "$BOOK" --engine "$ENGINE"
+
+    - name: Run the book's checks after building
+      if: inputs.book != ''
+      shell: bash
+      run: if [ -f scripts/ci-after-build.sh ]; then bash scripts/ci-after-build.sh; fi
+
+    - name: Verify the PDFs and write build-info.json
+      if: inputs.book != ''
+      shell: bash
+      env:
+        COMMIT: ${{ inputs.commit || github.sha }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/build.py" finish

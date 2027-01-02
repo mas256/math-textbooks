@@ -21,6 +21,10 @@ Web版（`/equashare/`）はこのRepositoryにビルド成果物を置かず、
 
 Equashareの `main` が進むと、Actions → **Update Equashare web app** が3時間ごとに検知し、テストとビルドが通れば `equashare-lock.json` を更新してmainへコミットし、そのままPagesへ公開します。失敗したときはロックを変えず、公開中のWeb版を残します。すぐに反映したいときは同じWorkflowを手動で実行してください。特定のコミットに戻すときは `equashare-lock.json` の `revision` と `version` を書き換えてPushします。
 
+## LaTeXの共通ビルド
+
+教科書と文書のリポジトリのPDFは、このRepositoryの [`latex-build/`](latex-build/README.md) にある共通のTeX環境と手順でビルドします。サイトの公開処理とは独立しています。
+
 ## リポジトリの役割と版番号
 
 このRepositoryは一覧カタログです。教科書の原稿・Tag・正式Release・PDFは、書籍ごとのRepositoryで管理します。各Pagesの `catalog.json` から、配信済みの正式Release番号、PDFファイル名、正式版とlatestの最終更新日時をまとめて取得します。`books.json` に版やバージョンを手動登録する必要はありません。
