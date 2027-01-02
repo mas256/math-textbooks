@@ -1,0 +1,97 @@
+# 全リポジトリ共通のLaTeXビルド。仕様は latex-build/README.md にある。各リポジトリはこのWorkflowを呼ぶだけにする。
+#   既定          変更に関係する文書だけを組み、PDFを原稿と同じフォルダーにコミットする
+#   book を指定   教科書1冊を検査つきで組み、成果物(Artifact)として渡す(例外)
+name: Build LaTeX
+
+on:
+  workflow_call:
+    inputs:
+      book:
+        description: "教科書の入口の.tex。空なら変更に関係する文書を組む"
+        type: string
+        default: ""
+      engine:
+        description: "教科書のエンジン(uplatex など)。空なら原稿から決める"
+        type: string
+        default: ""
+      ref:
+        description: "ビルド対象のコミット。空なら呼び出し元のコミット"
+        type: string
+        default: ""
+      artifact-name:
+        type: string
+        default: latex-build
+      retention-days:
+        type: number
+        default: 7
+
+# 権限は呼び出し側が決める。PDFをコミットする既定の動作には contents: write が要る。
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # PDFを原稿の隣に格納するのは、既定の動作でmainなどの既定ブランチを組んだときだけ。
+      STORE: ${{ inputs.book == '' && inputs.ref == '' && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # 格納するときは、直前の実行がコミットしたPDFも含むブランチの先端を組む。
+          ref: ${{ env.STORE == 'true' && github.ref_name || inputs.ref }}
+          # 文書の日付を、その原稿の最終コミット日時から決めるために全履歴を使う。
+          fetch-depth: ${{ inputs.book == '' && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Build
+        id: build
+        uses: mas256/math-textbooks/latex-build@main
+        with:
+          book: ${{ inputs.book }}
+          engine: ${{ inputs.engine }}
+          # 手動実行では全文書を組み直す。
+          all: ${{ github.event_name == 'workflow_dispatch' }}
+          commit: ${{ inputs.ref || github.sha }}
+
+      - name: Store the PDFs next to their sources
+        if: env.STORE == 'true'
+        uses: mas256/math-textbooks/latex-build/store@main
+        with:
+          token: ${{ github.token }}
+
+      - name: Upload build outputs
+        if: env.STORE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: |
+            out/**/*.pdf
+            out/*.txt
+            out/*.json
+          retention-days: ${{ inputs.retention-days }}
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ inputs.artifact-name }}
+          path: |
+            **/*.log
+            !**/node_modules/**
+          retention-days: 7
+
+      # 組めた文書を格納してから、組めなかった文書があることを失敗として知らせる。
+      - name: Report documents that failed to build
+        if: inputs.book == '' && steps.build.outputs.failed != '0'
+        env:
+          FAILED: ${{ steps.build.outputs.failed }}
+        run: |
+          echo "::error::${FAILED}件の文書を組めませんでした。実行結果のSummaryを見てください"
+          exit 1

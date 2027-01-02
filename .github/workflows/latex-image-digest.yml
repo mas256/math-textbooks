@@ -1,0 +1,19 @@
+# 手動実行用。latex-build/scripts/toolchain.env に書くイメージのdigestを調べる。
+name: Show LaTeX image digest
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "digestを調べるイメージ"
+        default: "texlive/texlive:latest"
+
+permissions: {}
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          IMAGE: ${{ inputs.image }}
+        run: docker buildx imagetools inspect "$IMAGE" | grep -m1 '^Digest:'
